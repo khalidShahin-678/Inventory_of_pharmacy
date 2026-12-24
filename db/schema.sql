@@ -1,69 +1,53 @@
 -- Inventory of pharmacy — schema
--- Written from the hand-drawn ERD, with the open questions settled.
--- Target: PostgreSQL 14+
---
--- Table names are plural lowercase because `user` is a reserved word in Postgres.
--- Field names use snake_case; the ERD used PascalCase, the mapping is in README.md.
+-- Kept to the original design: the job is tracking stock movement.
+-- No price, no expiry, nothing that does not serve that.
 
 BEGIN;
 
--- Categories -----------------------------------------------------------------
+-- التصنيفات
 CREATE TABLE categories (
-  id         SERIAL PRIMARY KEY,
-  name       TEXT NOT NULL UNIQUE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  id   SERIAL PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE
 );
 
--- Items ----------------------------------------------------------------------
+-- الأصناف
 CREATE TABLE items (
   id          SERIAL PRIMARY KEY,
   name        TEXT NOT NULL,
-  -- Derived: sum(records.quantity) for this item. Never edit on its own.
-  -- Must be written in the same transaction as the record that changes it.
+  -- الكمية الحالية. محسوبة من records، بتتكتب مع الحركة في نفس الـ transaction.
   quantity    INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0),
-  category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (name, category_id)
+  category_id INTEGER NOT NULL REFERENCES categories(id),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX items_category_id_idx ON items (category_id);
 
--- Users ----------------------------------------------------------------------
+-- المستخدمين
 CREATE TABLE users (
-  id         SERIAL PRIMARY KEY,
-  name       TEXT NOT NULL UNIQUE,
-  email      TEXT NOT NULL UNIQUE,
-  pass_hash  TEXT NOT NULL,
-  joined_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  id        SERIAL PRIMARY KEY,
+  name      TEXT NOT NULL UNIQUE,
+  pass_hash TEXT NOT NULL,
+  joined_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Invoices -------------------------------------------------------------------
-CREATE TYPE invoice_type AS ENUM ('SALE', 'PURCHASE', 'RETURN');
-
+-- الفواتير
 CREATE TABLE invoices (
   id         SERIAL PRIMARY KEY,
-  type       invoice_type NOT NULL,
-  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  -- بيع، شراء، مرتجع، أو أي نوع تحتاجه
+  type       TEXT NOT NULL,
+  user_id    INTEGER NOT NULL REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX invoices_user_id_idx ON invoices (user_id);
 
--- Records (one stock movement inside an invoice) -----------------------------
+-- الحركات: كل سطر بيحرك صنف جوه فاتورة
 CREATE TABLE records (
   id         SERIAL PRIMARY KEY,
-  item_id    INTEGER NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
-  invoice_id INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+  item_id    INTEGER NOT NULL REFERENCES items(id),
+  invoice_id INTEGER NOT NULL REFERENCES invoices(id),
   quantity   INTEGER NOT NULL CHECK (quantity > 0),
-  -- Quantity on hand for this item before this movement (the ERD's "Before").
-  qty_before INTEGER NOT NULL CHECK (qty_before >= 0),
-  -- Without a price an invoice total cannot be computed.
-  unit_price NUMERIC(12,2) NOT NULL CHECK (unit_price >= 0),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  -- كمية الصنف اللي كانت موجودة قبل الحركة
+  qty_before INTEGER NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX records_item_id_idx ON records (item_id);
 CREATE INDEX records_invoice_id_idx ON records (invoice_id);
