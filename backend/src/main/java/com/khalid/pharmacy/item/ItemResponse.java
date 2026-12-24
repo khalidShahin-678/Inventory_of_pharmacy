@@ -10,6 +10,8 @@ public record ItemResponse(
         Integer quantity,
         Integer categoryId,
         String categoryName,
+        Integer createdById,
+        String createdByName,
         Instant createdAt
 ) {
 
@@ -22,6 +24,8 @@ public record ItemResponse(
                 item.getQuantity(),
                 item.getCategory().getId(),
                 item.getCategory().getName(),
+                item.getCreatedBy().getId(),
+                item.getCreatedBy().getName(),
                 item.getCreatedAt()
         );
     }

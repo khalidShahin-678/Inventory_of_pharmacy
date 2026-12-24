@@ -14,4 +14,9 @@ public interface ItemRepository extends JpaRepository<Item, Integer> {
     boolean existsByBarcode(String barcode);
 
     boolean existsByArabicNameAndCategoryId(String arabicName, Integer categoryId);
+
+    /** نفس الفحصين، بس مع استثناء الصنف اللي بنعدله. */
+    boolean existsByBarcodeAndIdNot(String barcode, Integer id);
+
+    boolean existsByArabicNameAndCategoryIdAndIdNot(String arabicName, Integer categoryId, Integer id);
 }

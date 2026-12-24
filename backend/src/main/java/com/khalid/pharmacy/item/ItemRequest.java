@@ -25,6 +25,9 @@ public class ItemRequest {
     @NotNull(message = "التصنيف مطلوب")
     private Integer categoryId;
 
+    @NotNull(message = "المستخدم اللي بيضيف الصنف مطلوب")
+    private Integer createdById;
+
     @NotNull(message = "الكمية مطلوبة")
     @PositiveOrZero(message = "الكمية مبتقبلش تكون سالبة")
     private Integer quantity = 0;
@@ -59,6 +62,14 @@ public class ItemRequest {
 
     public void setCategoryId(Integer categoryId) {
         this.categoryId = categoryId;
+    }
+
+    public Integer getCreatedById() {
+        return createdById;
+    }
+
+    public void setCreatedById(Integer createdById) {
+        this.createdById = createdById;
     }
 
     public Integer getQuantity() {

@@ -1,6 +1,7 @@
 package com.khalid.pharmacy.item;
 
 import com.khalid.pharmacy.category.Category;
+import com.khalid.pharmacy.user.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -41,15 +42,21 @@ public class Item {
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
 
+    /** المستخدم اللي أضاف الصنف. مش بيتغير بعد الإنشاء. */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "created_by", nullable = false)
+    private User createdBy;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
     protected Item() {
     }
 
-    public Item(String arabicName, Category category) {
+    public Item(String arabicName, Category category, User createdBy) {
         this.arabicName = arabicName;
         this.category = category;
+        this.createdBy = createdBy;
     }
 
     public Integer getId() {
@@ -94,6 +101,10 @@ public class Item {
 
     public void setCategory(Category category) {
         this.category = category;
+    }
+
+    public User getCreatedBy() {
+        return createdBy;
     }
 
     public Instant getCreatedAt() {
