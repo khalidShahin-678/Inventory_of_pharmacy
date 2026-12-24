@@ -21,8 +21,15 @@ public class Item {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(nullable = false, length = 180)
-    private String name;
+    /** الباركود اختياري، ولو موجود لازم يكون فريد. */
+    @Column(length = 64, unique = true)
+    private String barcode;
+
+    @Column(name = "arabic_name", nullable = false, length = 180)
+    private String arabicName;
+
+    @Column(name = "english_name", length = 180)
+    private String englishName;
 
     /**
      * الكمية الحالية. محسوبة من records، وبتتحدث في نفس الـ transaction مع الحركة.
@@ -40,8 +47,8 @@ public class Item {
     protected Item() {
     }
 
-    public Item(String name, Category category) {
-        this.name = name;
+    public Item(String arabicName, Category category) {
+        this.arabicName = arabicName;
         this.category = category;
     }
 
@@ -49,12 +56,28 @@ public class Item {
         return id;
     }
 
-    public String getName() {
-        return name;
+    public String getBarcode() {
+        return barcode;
     }
 
-    public void setName(String name) {
-        this.name = name;
+    public void setBarcode(String barcode) {
+        this.barcode = barcode;
+    }
+
+    public String getArabicName() {
+        return arabicName;
+    }
+
+    public void setArabicName(String arabicName) {
+        this.arabicName = arabicName;
+    }
+
+    public String getEnglishName() {
+        return englishName;
+    }
+
+    public void setEnglishName(String englishName) {
+        this.englishName = englishName;
     }
 
     public Integer getQuantity() {

@@ -7,9 +7,17 @@ import jakarta.validation.constraints.Size;
 
 public class ItemRequest {
 
-    @NotBlank(message = "اسم الصنف مطلوب")
-    @Size(max = 180, message = "اسم الصنف لازم يكون 180 حرف أو أقل")
-    private String name;
+    /** اختياري. لو الطلبات كلها EAN-13، ضيف @Pattern(regexp = "^[0-9]{13}$"). */
+    @Size(max = 64, message = "الباركود لازم يكون 64 حرف أو أقل")
+    private String barcode;
+
+    @NotBlank(message = "الاسم العربي مطلوب")
+    @Size(max = 180, message = "الاسم العربي لازم يكون 180 حرف أو أقل")
+    private String arabicName;
+
+    /** اختياري، مش كل صنف ليه اسم إنجليزي متعارف عليه. */
+    @Size(max = 180, message = "الاسم الإنجليزي لازم يكون 180 حرف أو أقل")
+    private String englishName;
 
     @NotNull(message = "التصنيف مطلوب")
     private Integer categoryId;
@@ -18,12 +26,28 @@ public class ItemRequest {
     @PositiveOrZero(message = "الكمية مبتقبلش تكون سالبة")
     private Integer quantity = 0;
 
-    public String getName() {
-        return name;
+    public String getBarcode() {
+        return barcode;
     }
 
-    public void setName(String name) {
-        this.name = name;
+    public void setBarcode(String barcode) {
+        this.barcode = barcode;
+    }
+
+    public String getArabicName() {
+        return arabicName;
+    }
+
+    public void setArabicName(String arabicName) {
+        this.arabicName = arabicName;
+    }
+
+    public String getEnglishName() {
+        return englishName;
+    }
+
+    public void setEnglishName(String englishName) {
+        this.englishName = englishName;
     }
 
     public Integer getCategoryId() {

@@ -39,9 +39,20 @@ public class ItemService {
         Category category = categories.findById(request.getCategoryId())
                 .orElseThrow(() -> new NotFoundException("التصنيف رقم " + request.getCategoryId() + " مش موجود"));
 
-        Item item = new Item(request.getName().trim(), category);
+        Item item = new Item(request.getArabicName().trim(), category);
+        item.setEnglishName(blankToNull(request.getEnglishName()));
+        item.setBarcode(blankToNull(request.getBarcode()));
         item.setQuantity(request.getQuantity());
 
         return ItemResponse.from(items.save(item));
+    }
+
+    /** الاسم الإنجليزي والباركود اختياريين، والنص الفاضي بيتحول لـ null مش لسلسلة فاضية. */
+    private static String blankToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

@@ -1,12 +1,12 @@
 package com.khalid.pharmacy.item;
 
-import com.khalid.pharmacy.item.Item;
-
 import java.time.Instant;
 
 public record ItemResponse(
         Integer id,
-        String name,
+        String barcode,
+        String arabicName,
+        String englishName,
         Integer quantity,
         Integer categoryId,
         String categoryName,
@@ -16,7 +16,9 @@ public record ItemResponse(
     public static ItemResponse from(Item item) {
         return new ItemResponse(
                 item.getId(),
-                item.getName(),
+                item.getBarcode(),
+                item.getArabicName(),
+                item.getEnglishName(),
                 item.getQuantity(),
                 item.getCategory().getId(),
                 item.getCategory().getName(),
