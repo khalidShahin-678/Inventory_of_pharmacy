@@ -2,6 +2,7 @@ package com.khalid.pharmacy.item;
 
 import com.khalid.pharmacy.category.Category;
 import com.khalid.pharmacy.category.CategoryRepository;
+import com.khalid.pharmacy.common.ConflictException;
 import com.khalid.pharmacy.common.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,9 +40,23 @@ public class ItemService {
         Category category = categories.findById(request.getCategoryId())
                 .orElseThrow(() -> new NotFoundException("التصنيف رقم " + request.getCategoryId() + " مش موجود"));
 
-        Item item = new Item(normalizeName(request.getArabicName()), category);
-        item.setEnglishName(normalizeName(request.getEnglishName()));
-        item.setBarcode(normalizeBarcode(request.getBarcode()));
+        String arabicName = normalizeName(request.getArabicName());
+        String englishName = normalizeName(request.getEnglishName());
+        String barcode = normalizeBarcode(request.getBarcode());
+
+        // الفحص ده بيطلع رسالة واضحة للمستخدم. لكنه مش ضمان، لأن طلبين في نفس اللحظة
+        // ممكن يعدوا الفحص مع بعض. الضمان الحقيقي هو الـ unique constraint في الداتابيز.
+        if (items.existsByArabicNameAndCategoryId(arabicName, category.getId())) {
+            throw new ConflictException(
+                    "فيه صنف اسمه \"" + arabicName + "\" في التصنيف ده بالفعل");
+        }
+        if (barcode != null && items.existsByBarcode(barcode)) {
+            throw new ConflictException("الباركود " + barcode + " مستخدم في صنف تاني");
+        }
+
+        Item item = new Item(arabicName, category);
+        item.setEnglishName(englishName);
+        item.setBarcode(barcode);
         item.setQuantity(request.getQuantity());
 
         return ItemResponse.from(items.save(item));
