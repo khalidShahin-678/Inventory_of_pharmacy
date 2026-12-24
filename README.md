@@ -23,15 +23,21 @@
 
 ## ملاحظات على الأسماء
 
-- `users` بدل `user`، لأن user كلمة محجوزة في Postgres.
+- `users` بدل `user`، عشان نتجنب اسم جدول ملتبس مع دالة USER() في MySQL.
 - الأعمدة snake_case، والرسم كان PascalCase: `CategoryID` ← `category_id`، `UserID` ← `user_id`، `ItemID` ← `item_id`، `InvoiceID` ← `invoice_id`، `CreatedAt` ← `created_at`، `joinedAt` ← `joined_at`، `Pass|Hash` ← `pass_hash`.
 - `Before` بقت `qty_before`. لو عايزها `before` زي الرسم قولي وأغيرها.
+
+## الستاك
+
+- **Backend:** Spring Boot 3 (Java 17+)
+- **Frontend:** React
+- **Database:** MySQL 8.0.16+
 
 ## التشغيل
 
 ```bash
-createdb pharmacy
-psql -d pharmacy -f db/schema.sql
+mysql -u root -p -e "CREATE DATABASE pharmacy CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -u root -p pharmacy < db/schema.sql
 ```
 
 ## القاعدة اللي المشروع كله قايم عليها

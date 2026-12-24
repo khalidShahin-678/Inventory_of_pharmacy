@@ -1,55 +1,55 @@
--- Inventory of pharmacy — schema
+-- Inventory of pharmacy — MySQL schema
 -- Kept to the original design: the job is tracking stock movement.
 -- No price, no expiry, nothing that does not serve that.
+-- Requires MySQL 8.0.16+ (CHECK constraints are enforced from that version).
 
-BEGIN;
+SET NAMES utf8mb4;
 
--- التصنيفات
 CREATE TABLE categories (
-  id   SERIAL PRIMARY KEY,
-  name TEXT NOT NULL UNIQUE
-);
+  id   INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- الأصناف
 CREATE TABLE items (
-  id          SERIAL PRIMARY KEY,
-  name        TEXT NOT NULL,
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  name        VARCHAR(180) NOT NULL,
   -- الكمية الحالية. محسوبة من records، بتتكتب مع الحركة في نفس الـ transaction.
-  quantity    INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0),
-  category_id INTEGER NOT NULL REFERENCES categories(id),
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX items_category_id_idx ON items (category_id);
+  quantity    INT NOT NULL DEFAULT 0,
+  category_id INT NOT NULL,
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_items_category FOREIGN KEY (category_id) REFERENCES categories (id),
+  CONSTRAINT chk_items_quantity CHECK (quantity >= 0),
+  KEY idx_items_category (category_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- المستخدمين
 CREATE TABLE users (
-  id        SERIAL PRIMARY KEY,
-  name      TEXT NOT NULL UNIQUE,
-  pass_hash TEXT NOT NULL,
-  joined_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
+  id        INT AUTO_INCREMENT PRIMARY KEY,
+  name      VARCHAR(120) NOT NULL UNIQUE,
+  pass_hash VARCHAR(255) NOT NULL,
+  joined_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- الفواتير
 CREATE TABLE invoices (
-  id         SERIAL PRIMARY KEY,
+  id         INT AUTO_INCREMENT PRIMARY KEY,
   -- بيع، شراء، مرتجع، أو أي نوع تحتاجه
-  type       TEXT NOT NULL,
-  user_id    INTEGER NOT NULL REFERENCES users(id),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX invoices_user_id_idx ON invoices (user_id);
+  type       VARCHAR(30) NOT NULL,
+  user_id    INT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_invoices_user FOREIGN KEY (user_id) REFERENCES users (id),
+  KEY idx_invoices_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- الحركات: كل سطر بيحرك صنف جوه فاتورة
 CREATE TABLE records (
-  id         SERIAL PRIMARY KEY,
-  item_id    INTEGER NOT NULL REFERENCES items(id),
-  invoice_id INTEGER NOT NULL REFERENCES invoices(id),
-  quantity   INTEGER NOT NULL CHECK (quantity > 0),
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  item_id    INT NOT NULL,
+  invoice_id INT NOT NULL,
+  quantity   INT NOT NULL,
   -- كمية الصنف اللي كانت موجودة قبل الحركة
-  qty_before INTEGER NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX records_item_id_idx ON records (item_id);
-CREATE INDEX records_invoice_id_idx ON records (invoice_id);
-
-COMMIT;
+  qty_before INT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_records_item FOREIGN KEY (item_id) REFERENCES items (id),
+  CONSTRAINT fk_records_invoice FOREIGN KEY (invoice_id) REFERENCES invoices (id),
+  CONSTRAINT chk_records_quantity CHECK (quantity > 0),
+  KEY idx_records_item (item_id),
+  KEY idx_records_invoice (invoice_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
