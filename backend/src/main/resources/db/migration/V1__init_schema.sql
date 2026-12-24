@@ -1,4 +1,5 @@
--- Inventory of pharmacy — MySQL schema
+-- V1 — initial schema
+-- Inventory of pharmacy. MySQL 8.0.16+.
 -- Kept to the original design: the job is tracking stock movement.
 -- No price, no expiry, nothing that does not serve that.
 -- Requires MySQL 8.0.16+ (CHECK constraints are enforced from that version).

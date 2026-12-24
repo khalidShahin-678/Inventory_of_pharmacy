@@ -31,23 +31,22 @@
 
 - **Backend:** Spring Boot 4.2.1، Java 25، Maven
 - **Frontend:** React 19 + Vite + TypeScript
-- **Database:** MySQL 8.0.16+
+- **Database:** MySQL 8.0.16+، والـ migrations بـ Flyway
 
 ## هيكل الريبو
 
 ```
-backend/    مشروع Spring Boot (Maven)، فيه mvnw
-frontend/   مشروع React بـ Vite و TypeScript
-db/         schema.sql
+backend/                                    مشروع Spring Boot (Maven)، فيه mvnw
+backend/src/main/resources/db/migration/    ملفات Flyway
+frontend/                                   مشروع React بـ Vite و TypeScript
 ```
 
 ## التشغيل
 
-قاعدة البيانات:
+قاعدة البيانات: اعمل الداتابيز بس، والجداول هتتعمل لوحدها من Flyway أول ما الباك إند يقوم.
 
 ```bash
 mysql -u root -p -e "CREATE DATABASE pharmacy CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mysql -u root -p pharmacy < db/schema.sql
 ```
 
 الباك إند:
@@ -65,7 +64,9 @@ npm install
 npm run dev
 ```
 
-`spring.jpa.hibernate.ddl-auto=validate`، يعني Spring بيتحقق من الجداول ومش بيعملها لوحده. لو ظهر خطأ في الـ startup، يبقى الجداول مش متعملة أو مش مطابقة.
+`spring.jpa.hibernate.ddl-auto=validate`، يعني Hibernate بيتحقق من الجداول ومش بيعملها. اللي بيعملها هو Flyway من `db/migration`.
+
+أي تعديل على الداتابيز بعد كده بيبقى ملف جديد: `V2__اسم_التعديل.sql`، وهكذا. مفيش تعديل على ملف قديم اتعمل له deploy.
 
 ## القاعدة اللي المشروع كله قايم عليها
 
