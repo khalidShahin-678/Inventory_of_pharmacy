@@ -1,7 +1,17 @@
+# Java / Spring
+backend/target/
+*.class
+
+# Node / React
 node_modules/
+frontend/dist/
+
+# Env and logs
 .env
 .env.*
-dist/
-build/
 *.log
+
+# Editors
+.idea/
+.vscode/
 .DS_Store

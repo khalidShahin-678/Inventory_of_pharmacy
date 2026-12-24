@@ -29,16 +29,43 @@
 
 ## الستاك
 
-- **Backend:** Spring Boot 3 (Java 17+)
-- **Frontend:** React
+- **Backend:** Spring Boot 4.2.1، Java 17، Maven
+- **Frontend:** React 19 + Vite + TypeScript
 - **Database:** MySQL 8.0.16+
 
+## هيكل الريبو
+
+```
+backend/    مشروع Spring Boot (Maven)، فيه mvnw
+frontend/   مشروع React بـ Vite و TypeScript
+db/         schema.sql
+```
+
 ## التشغيل
+
+قاعدة البيانات:
 
 ```bash
 mysql -u root -p -e "CREATE DATABASE pharmacy CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql -u root -p pharmacy < db/schema.sql
 ```
+
+الباك إند:
+
+```bash
+cd backend
+./mvnw spring-boot:run
+```
+
+الفرونت إند:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+`spring.jpa.hibernate.ddl-auto=validate`، يعني Spring بيتحقق من الجداول ومش بيعملها لوحده. لو ظهر خطأ في الـ startup، يبقى الجداول مش متعملة أو مش مطابقة.
 
 ## القاعدة اللي المشروع كله قايم عليها
 
