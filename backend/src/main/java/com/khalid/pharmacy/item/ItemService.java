@@ -39,20 +39,38 @@ public class ItemService {
         Category category = categories.findById(request.getCategoryId())
                 .orElseThrow(() -> new NotFoundException("التصنيف رقم " + request.getCategoryId() + " مش موجود"));
 
-        Item item = new Item(request.getArabicName().trim(), category);
-        item.setEnglishName(blankToNull(request.getEnglishName()));
-        item.setBarcode(blankToNull(request.getBarcode()));
+        Item item = new Item(normalizeName(request.getArabicName()), category);
+        item.setEnglishName(normalizeName(request.getEnglishName()));
+        item.setBarcode(normalizeBarcode(request.getBarcode()));
         item.setQuantity(request.getQuantity());
 
         return ItemResponse.from(items.save(item));
     }
 
-    /** الاسم الإنجليزي والباركود اختياريين، والنص الفاضي بيتحول لـ null مش لسلسلة فاضية. */
-    private static String blankToNull(String value) {
+    /**
+     * تنضيف الأسماء: trim، وبعدين مسافة واحدة بين كل كلمة واللي بعدها.
+     * النص اللي بيبقى فاضي بعد التنضيف بيرجع null.
+     */
+    static String normalizeName(String value) {
         if (value == null) {
             return null;
         }
         String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        return trimmed.replaceAll("\\s+", " ");
+    }
+
+    /**
+     * الباركود: المسافات بتتشال منه خالص، من أوله وآخره ومن النص.
+     * "  6221 0412  " بتبقى "62210412".
+     */
+    static String normalizeBarcode(String value) {
+        if (value == null) {
+            return null;
+        }
+        String cleaned = value.replaceAll("\\s+", "");
+        return cleaned.isEmpty() ? null : cleaned;
     }
 }

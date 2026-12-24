@@ -7,7 +7,10 @@ import jakarta.validation.constraints.Size;
 
 public class ItemRequest {
 
-    /** اختياري. لو الطلبات كلها EAN-13، ضيف @Pattern(regexp = "^[0-9]{13}$"). */
+    /**
+     * اختياري. المسافات بتتشال منه في الـ service قبل الحفظ.
+     * لو الطلبات كلها EAN-13، ضيف @Pattern(regexp = "^[0-9]{13}$").
+     */
     @Size(max = 64, message = "الباركود لازم يكون 64 حرف أو أقل")
     private String barcode;
 
@@ -15,7 +18,7 @@ public class ItemRequest {
     @Size(max = 180, message = "الاسم العربي لازم يكون 180 حرف أو أقل")
     private String arabicName;
 
-    /** اختياري، مش كل صنف ليه اسم إنجليزي متعارف عليه. */
+    @NotBlank(message = "الاسم الإنجليزي مطلوب")
     @Size(max = 180, message = "الاسم الإنجليزي لازم يكون 180 حرف أو أقل")
     private String englishName;
 

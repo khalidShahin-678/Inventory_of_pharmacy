@@ -28,7 +28,7 @@ public class Item {
     @Column(name = "arabic_name", nullable = false, length = 180)
     private String arabicName;
 
-    @Column(name = "english_name", length = 180)
+    @Column(name = "english_name", nullable = false, length = 180)
     private String englishName;
 
     /**
