@@ -29,7 +29,7 @@
 
 ## الستاك
 
-- **Backend:** Spring Boot 4.2.1، Java 17، Maven
+- **Backend:** Spring Boot 4.2.1، Java 25، Maven
 - **Frontend:** React 19 + Vite + TypeScript
 - **Database:** MySQL 8.0.16+
 
