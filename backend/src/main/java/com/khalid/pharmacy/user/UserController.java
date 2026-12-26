@@ -1,6 +1,7 @@
 package com.khalid.pharmacy.user;
 
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,12 +34,16 @@ public class UserController {
         return userService.findOne(id);
     }
 
+    /** إنشاء مستخدم جديد للأدمن بس. */
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse create(@Valid @RequestBody UserRequest request) {
         return userService.create(request);
     }
 
+    /** تعديل اسم مستخدم أو دوره، للأدمن بس. */
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public UserResponse rename(@PathVariable Integer id, @Valid @RequestBody UserRequest request) {
         return userService.rename(id, request);

@@ -1,7 +1,9 @@
 package com.khalid.pharmacy.item;
 
+import com.khalid.pharmacy.security.AuthUser;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,8 +39,9 @@ public class ItemController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ItemResponse create(@Valid @RequestBody ItemRequest request) {
-        return itemService.create(request);
+    public ItemResponse create(@Valid @RequestBody ItemRequest request,
+                               @AuthenticationPrincipal AuthUser me) {
+        return itemService.create(request, me);
     }
 
     @PutMapping("/{id}")

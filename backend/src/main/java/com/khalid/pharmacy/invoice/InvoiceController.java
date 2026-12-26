@@ -1,8 +1,10 @@
 package com.khalid.pharmacy.invoice;
 
+import com.khalid.pharmacy.security.AuthUser;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,15 +26,17 @@ public class InvoiceController {
 
     /** سحب: كل الكميات بتتخصم، وممنوع أي صنف ينزل تحت الصفر. */
     @PostMapping("/withdraw")
-    public ResponseEntity<InvoiceResponse> withdraw(@Valid @RequestBody InvoiceRequest request) {
-        InvoiceResponse created = invoiceService.withdraw(request);
+    public ResponseEntity<InvoiceResponse> withdraw(@Valid @RequestBody InvoiceRequest request,
+                                                    @AuthenticationPrincipal AuthUser me) {
+        InvoiceResponse created = invoiceService.withdraw(request, me);
         return ResponseEntity.created(URI.create("/api/invoices/" + created.id())).body(created);
     }
 
     /** إضافة: كل الكميات بتتزاد. */
     @PostMapping("/add")
-    public ResponseEntity<InvoiceResponse> add(@Valid @RequestBody InvoiceRequest request) {
-        InvoiceResponse created = invoiceService.add(request);
+    public ResponseEntity<InvoiceResponse> add(@Valid @RequestBody InvoiceRequest request,
+                                               @AuthenticationPrincipal AuthUser me) {
+        InvoiceResponse created = invoiceService.add(request, me);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .location(URI.create("/api/invoices/" + created.id()))
                 .body(created);

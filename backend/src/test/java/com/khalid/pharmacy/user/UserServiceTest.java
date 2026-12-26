@@ -4,7 +4,6 @@ import com.khalid.pharmacy.common.ConflictException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -24,8 +23,13 @@ class UserServiceTest {
     @Mock
     private UserRepository users;
 
-    @InjectMocks
     private UserService service;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        // بنستخدم BCrypt حقيقي، لأن التست بيتأكد إن الباسورد بيتشفر فعلاً
+        service = new UserService(users, new BCryptPasswordEncoder());
+    }
 
     @Test
     void createStoresAHashNotTheRawPassword() {

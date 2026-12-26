@@ -4,6 +4,7 @@ import com.khalid.pharmacy.category.Category;
 import com.khalid.pharmacy.category.CategoryRepository;
 import com.khalid.pharmacy.common.ConflictException;
 import com.khalid.pharmacy.common.NotFoundException;
+import com.khalid.pharmacy.security.AuthUser;
 import com.khalid.pharmacy.user.User;
 import com.khalid.pharmacy.user.UserRepository;
 import org.springframework.stereotype.Service;
@@ -40,10 +41,11 @@ public class ItemService {
     }
 
     @Transactional
-    public ItemResponse create(ItemRequest request) {
+    public ItemResponse create(ItemRequest request, AuthUser me) {
         Category category = categoryOr404(request.getCategoryId());
-        User creator = users.findById(request.getCreatedById())
-                .orElseThrow(() -> new NotFoundException("المستخدم رقم " + request.getCreatedById() + " مش موجود"));
+        // المستخدم بييجي من التوكن، مش من الـ body
+        User creator = users.findById(me.id())
+                .orElseThrow(() -> new NotFoundException("المستخدم رقم " + me.id() + " مش موجود"));
 
         String arabicName = normalizeName(request.getArabicName());
         String englishName = normalizeName(request.getEnglishName());

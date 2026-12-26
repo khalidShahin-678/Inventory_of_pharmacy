@@ -6,6 +6,7 @@ import com.khalid.pharmacy.common.RecordProblem;
 import com.khalid.pharmacy.item.Item;
 import com.khalid.pharmacy.item.ItemRepository;
 import com.khalid.pharmacy.record.RecordRequest;
+import com.khalid.pharmacy.security.AuthUser;
 import com.khalid.pharmacy.record.RecordResponse;
 import com.khalid.pharmacy.record.StockRecord;
 import com.khalid.pharmacy.record.StockRecordRepository;
@@ -40,14 +41,14 @@ public class InvoiceService {
 
     /** سحب من المخزن: كل الكميات بتتخصم. */
     @Transactional
-    public InvoiceResponse withdraw(InvoiceRequest request) {
-        return move(request, false, "سحب");
+    public InvoiceResponse withdraw(InvoiceRequest request, AuthUser me) {
+        return move(request, false, "سحب", me);
     }
 
     /** إضافة للمخزن: كل الكميات بتتزاد. */
     @Transactional
-    public InvoiceResponse add(InvoiceRequest request) {
-        return move(request, true, "إضافة");
+    public InvoiceResponse add(InvoiceRequest request, AuthUser me) {
+        return move(request, true, "إضافة", me);
     }
 
     @Transactional(readOnly = true)
@@ -81,9 +82,10 @@ public class InvoiceService {
      *    والـ transaction بتتراجع كلها. مفيش أي تغيير بيتسجل.
      * 4. لو كله سليم، بنحفظ الفاتورة وبعدين السطور، وكل سطر بيسجل الرصيد قبله وبعده.
      */
-    private InvoiceResponse move(InvoiceRequest request, boolean incoming, String defaultType) {
-        User user = users.findById(request.getUserId())
-                .orElseThrow(() -> new NotFoundException("المستخدم رقم " + request.getUserId() + " مش موجود"));
+    private InvoiceResponse move(InvoiceRequest request, boolean incoming, String defaultType, AuthUser me) {
+        // مين عمل الحركة بييجي من التوكن، مش من الـ body
+        User user = users.findById(me.id())
+                .orElseThrow(() -> new NotFoundException("المستخدم رقم " + me.id() + " مش موجود"));
 
         List<RecordRequest> lines = request.getRecords();
 

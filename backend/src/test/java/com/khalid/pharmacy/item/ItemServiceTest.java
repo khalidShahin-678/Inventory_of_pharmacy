@@ -4,6 +4,8 @@ import com.khalid.pharmacy.category.Category;
 import com.khalid.pharmacy.category.CategoryRepository;
 import com.khalid.pharmacy.common.ConflictException;
 import com.khalid.pharmacy.common.NotFoundException;
+import com.khalid.pharmacy.security.AuthUser;
+import com.khalid.pharmacy.user.Role;
 import com.khalid.pharmacy.user.User;
 import com.khalid.pharmacy.user.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,9 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ItemServiceTest {
+
+    /** المستخدم اللي جاي من التوكن في التستات. */
+    private static final AuthUser ME = new AuthUser(1, "khalid", Role.NORMAL_USER);
 
     @Mock
     private ItemRepository items;
@@ -62,7 +67,6 @@ class ItemServiceTest {
         r.setEnglishName(english);
         r.setBarcode(barcode);
         r.setCategoryId(categoryId);
-        r.setCreatedById(1);
         r.setQuantity(10);
         return r;
     }
@@ -83,7 +87,7 @@ class ItemServiceTest {
         when(items.existsByArabicNameAndCategoryId("بنادول", 1)).thenReturn(true);
 
         ConflictException ex = assertThrows(ConflictException.class,
-                () -> service.create(createRequest("  بنادول  ", "Panadol", null, 1)));
+                () -> service.create(createRequest("  بنادول  ", "Panadol", null, 1), ME));
 
         assertTrue(ex.getMessage().contains("بنادول"));
         verify(items, never()).save(any(Item.class));
@@ -97,7 +101,7 @@ class ItemServiceTest {
         when(items.existsByBarcode("62210412")).thenReturn(true);
 
         ConflictException ex = assertThrows(ConflictException.class,
-                () -> service.create(createRequest("أسبرين", "Aspirin", " 6221 0412 ", 1)));
+                () -> service.create(createRequest("أسبرين", "Aspirin", " 6221 0412 ", 1), ME));
 
         assertTrue(ex.getMessage().contains("62210412"));
         verify(items, never()).save(any(Item.class));
@@ -110,7 +114,7 @@ class ItemServiceTest {
         when(items.existsByArabicNameAndCategoryId("أسبرين", 1)).thenReturn(false);
         when(items.save(any(Item.class))).thenAnswer(call -> call.getArgument(0));
 
-        service.create(createRequest("أسبرين", "Aspirin", "   ", 1));
+        service.create(createRequest("أسبرين", "Aspirin", "   ", 1), ME);
 
         verify(items, never()).existsByBarcode(any());
         verify(items).save(any(Item.class));
@@ -120,7 +124,7 @@ class ItemServiceTest {
     void createFailsWhenTheCategoryIsMissing() {
         when(categories.findById(7)).thenReturn(Optional.empty());
         assertThrows(NotFoundException.class,
-                () -> service.create(createRequest("بنادول", "Panadol", null, 7)));
+                () -> service.create(createRequest("بنادول", "Panadol", null, 7), ME));
     }
 
     @Test
@@ -128,7 +132,7 @@ class ItemServiceTest {
         when(categories.findById(1)).thenReturn(Optional.of(category(1, "أدوية")));
         when(users.findById(1)).thenReturn(Optional.empty());
         assertThrows(NotFoundException.class,
-                () -> service.create(createRequest("بنادول", "Panadol", null, 1)));
+                () -> service.create(createRequest("بنادول", "Panadol", null, 1), ME));
     }
 
     @Test

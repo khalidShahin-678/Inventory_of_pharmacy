@@ -1,6 +1,7 @@
 package com.khalid.pharmacy.common;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -45,6 +46,16 @@ public class ApiExceptionHandler {
         body.put("error", ex.getMessage());
         body.put("records", ex.getProblems());
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(body);
+    }
+
+    /**
+     * @PreAuthorize رفض العملية. من غير الهاندلر ده، الاستثناء بيطلع برا الـ MVC
+     * ويعمل error dispatch، والطلب بيرجع 401 بدل 403 من غير أي رسالة.
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> onAccessDenied(AccessDeniedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("error", "مش مسموح لك تعمل العملية دي"));
     }
 
     /**

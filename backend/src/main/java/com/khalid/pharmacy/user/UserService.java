@@ -2,7 +2,7 @@ package com.khalid.pharmacy.user;
 
 import com.khalid.pharmacy.common.ConflictException;
 import com.khalid.pharmacy.common.NotFoundException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,10 +12,11 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository users;
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository users) {
+    public UserService(UserRepository users, PasswordEncoder passwordEncoder) {
         this.users = users;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional(readOnly = true)
