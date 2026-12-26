@@ -26,6 +26,11 @@ public class JwtService {
         this.ttl = Duration.ofMinutes(ttlMinutes);
     }
 
+    /** مدة صلاحية التوكن بالثواني، عشان الرد يقول للفرونت إمتى هيحتاج يدخل تاني. */
+    public long ttlSeconds() {
+        return ttl.toSeconds();
+    }
+
     public String issue(User user) {
         Instant now = Instant.now();
         return Jwts.builder()

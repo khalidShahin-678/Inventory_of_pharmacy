@@ -36,6 +36,7 @@ public class AuthController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "البيانات غلط");
         }
 
-        return new LoginResponse(jwt.issue(user), user.getName(), user.getRole(), 3600);
+        return new LoginResponse(
+                user.getId(), jwt.issue(user), user.getName(), user.getRole(), jwt.ttlSeconds());
     }
 }
