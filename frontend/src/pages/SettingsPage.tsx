@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { session, timeoutSignal } from '../api/client'
-import { getServerUrl, isNativeApp, normalizeServerUrl, saveServerUrl } from '../api/server'
+import { getServerUrl, isNativeApp, normalizeServerUrl, preferMobile, saveServerUrl } from '../api/server'
 import { useAuth } from '../auth/AuthContext'
 
 /**
@@ -91,7 +91,12 @@ export default function SettingsPage() {
         <button className="btn block" onClick={onTest} disabled={busy}>
           {busy ? 'بيجرّب...' : 'جرّب الاتصال'}
         </button>
-        <button className="btn block" onClick={() => navigate(user ? '/items' : '/login', { replace: true })}>
+        <button
+          className="btn block"
+          onClick={() =>
+            navigate(user ? (preferMobile() ? '/m' : '/items') : '/login', { replace: true })
+          }
+        >
           رجوع
         </button>
 

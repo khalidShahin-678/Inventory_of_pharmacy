@@ -2,13 +2,15 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
+import { preferMobile } from '../api/server'
 import { useAuth } from '../auth/AuthContext'
 
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const redirect = params.get('redirect') || '/items'
+  // على الموبايل بنفتح على صفحة النواقص، وعلى الكمبيوتر على الأصناف
+  const redirect = params.get('redirect') || (preferMobile() ? '/m' : '/items')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)

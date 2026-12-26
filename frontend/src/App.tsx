@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import LoginPage from './pages/LoginPage'
 import ItemsPage from './pages/ItemsPage'
@@ -13,6 +14,7 @@ import StatsPage from './pages/StatsPage'
 import PendingPage from './pages/PendingPage'
 import MobileShortagesPage from './pages/MobileShortagesPage'
 import SettingsPage from './pages/SettingsPage'
+import { getServerUrl, isNativeApp, preferMobile } from './api/server'
 
 function RequireRole({ roles, children }: { roles: string[]; children: React.ReactNode }) {
   const { user } = useAuth()
@@ -21,6 +23,18 @@ function RequireRole({ roles, children }: { roles: string[]; children: React.Rea
     return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />
   if (!roles.includes(user.role)) return <Navigate to="/items" replace />
   return <>{children}</>
+}
+
+/**
+ * أول مرة يتفتح التطبيق على الموبايل: مفيش عنوان سيرفر محفوظ،
+ * فبنوديه صفحة الإعدادات على طول، لأن مفيش بروكسي زي المتصفح.
+ */
+function NativeServerGate() {
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (isNativeApp() && !getServerUrl()) navigate('/settings', { replace: true })
+  }, [navigate])
+  return null
 }
 
 function Protected({ children }: { children: React.ReactNode }) {
@@ -34,6 +48,7 @@ function Protected({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <AuthProvider>
+      <NativeServerGate />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         {/* إعدادات السيرفر مفتوحة قبل الدخول كمان، لأن العنوان الغلط بيمنع الدخول أصلاً */}
@@ -127,7 +142,7 @@ export default function App() {
             </RequireRole>
           }
         />
-        <Route path="*" element={<Navigate to="/items" replace />} />
+        <Route path="*" element={<Navigate to={preferMobile() ? '/m' : '/items'} replace />} />
       </Routes>
     </AuthProvider>
   )

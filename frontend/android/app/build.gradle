@@ -22,7 +22,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // مفتاح ثابت للتطبيق، عشان أي نسخة جديدة تتحمل فوق القديمة من غير ما تمسحها.
+        // (مفتاح تطوير مش للنشر على المتجر)
+        debug {
+            storeFile file('pharmacy-debug.keystore')
+            storePassword 'pharmacy123'
+            keyAlias 'pharmacy'
+            keyPassword 'pharmacy123'
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

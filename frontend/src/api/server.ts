@@ -45,3 +45,13 @@ export function isNativeApp(): boolean {
   const capacitor = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
   return Boolean(capacitor?.isNativePlatform?.())
 }
+
+/**
+ * هل نفتح على نسخة الموبايل (/m)؟
+ * جوه تطبيق الموبايل أكيد، وكمان في أي متصفح على شاشة ضيقة (موبايل أو تاب).
+ */
+export function preferMobile(): boolean {
+  if (isNativeApp()) return true
+  if (typeof window === 'undefined' || !window.matchMedia) return false
+  return window.matchMedia('(max-width: 760px)').matches
+}
