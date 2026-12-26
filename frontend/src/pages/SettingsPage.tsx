@@ -13,6 +13,7 @@ export default function SettingsPage() {
   const { user } = useAuth()
   const [value, setValue] = useState(getServerUrl().replace(/^https?:\/\//, ''))
   const [message, setMessage] = useState<string | null>(null)
+  const [savedAddress, setSavedAddress] = useState<string | null>(null)
   const [ok, setOk] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -23,7 +24,8 @@ export default function SettingsPage() {
     if (before !== after) session.clear()
     setValue(after.replace(/^https?:\/\//, ''))
     setOk(true)
-    setMessage(after ? `اتحفظ: ${after}` : 'اتحفظ: هيستخدم نفس عنوان الصفحة')
+    setSavedAddress(after)
+    setMessage(after ? 'اتحفظ.' : 'اتحفظ. هيستخدم نفس عنوان الصفحة.')
   }
 
   async function onTest() {
@@ -31,7 +33,11 @@ export default function SettingsPage() {
     setMessage(null)
     const target = normalizeServerUrl(value)
     try {
-      const response = await fetch(`${target}/api/ping`, { headers: { Accept: 'application/json' } })
+      const response = await fetch(`${target}/api/ping`, {
+        headers: { Accept: 'application/json' },
+        // عنوان غلط ممكن يعلّق، فبنقطع المحاولة بعد 6 ثواني
+        signal: AbortSignal.timeout(6000),
+      })
       if (response.ok) {
         setOk(true)
         setMessage('تمام، السيرفر رد. اضغط حفظ وبعدها سجّل دخولك.')
@@ -73,6 +79,11 @@ export default function SettingsPage() {
         <p className="muted">اكتب IP الكمبيوتر اللي عليه الباك إند. لو مكتبتش بورت هنستخدم 8080.</p>
 
         {message && <p className={ok ? 'success' : 'alert'}>{message}</p>}
+        {savedAddress && (
+          <p className="muted center" dir="ltr">
+            {savedAddress}
+          </p>
+        )}
 
         <button className="btn primary block" onClick={onSave}>
           حفظ

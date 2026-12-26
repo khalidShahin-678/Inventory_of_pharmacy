@@ -158,11 +158,18 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   // على الموبايل بنستخدم عنوان السيرفر المحفوظ، وعلى الكمبيوتر العنوان النسبي.
-  const response = await fetch(`${getServerUrl()}/api${path}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  let response: Response
+  try {
+    response = await fetch(`${getServerUrl()}/api${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      // لو العنوان غلط الطلب ممكن يعلّق دقايق، فبنقطعه بعد 20 ثانية
+      signal: AbortSignal.timeout(20000),
+    })
+  } catch {
+    throw new ApiError(0, 'السيرفر مش بيرد. راجع عنوان السيرفر والشبكة.')
+  }
 
   if (response.status === 401) {
     session.clear()
