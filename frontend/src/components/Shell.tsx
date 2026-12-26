@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
+import { api } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import {
+  BellIcon,
   BoxesIcon,
   ChartIcon,
   ChevronIcon,
@@ -28,12 +30,38 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   const isAdmin = user?.role === 'ADMIN'
   const canSeeStats = isAdmin || user?.role === 'PHARMACIST'
+  const [pendingCount, setPendingCount] = useState(0)
 
   useEffect(() => {
     localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0')
   }, [collapsed])
 
-  const link = (to: string, label: string, icon: ReactNode) => (
+  // عدد الطلبات المستنية تأكيد، عشان تبان من أي صفحة
+  useEffect(() => {
+    if (!canSeeStats) return undefined
+    let alive = true
+
+    const load = async () => {
+      try {
+        const rows = await api.pendingInvoices()
+        if (alive) setPendingCount(rows.length)
+      } catch {
+        // السيرفر مش متاح لحظة، مش مشكلة
+      }
+    }
+
+    void load()
+    const timer = window.setInterval(() => {
+      void load()
+    }, 15000)
+
+    return () => {
+      alive = false
+      window.clearInterval(timer)
+    }
+  }, [canSeeStats])
+
+  const link = (to: string, label: string, icon: ReactNode, badge?: number) => (
     <NavLink
       to={to}
       className={({ isActive }) => (isActive ? 'side-link active' : 'side-link')}
@@ -41,6 +69,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     >
       <span className="side-icon">{icon}</span>
       <span className="side-label">{label}</span>
+      {badge ? <span className="side-badge">{badge}</span> : null}
     </NavLink>
   )
 
@@ -70,6 +99,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </nav>
 
         <nav className="side-nav side-nav-bottom">
+          {canSeeStats && link('/pending', 'الطلبات المعلقة', <BellIcon />, pendingCount)}
           {link('/invoices', 'الفواتير', <ReceiptIcon />)}
           {canSeeStats && link('/stats', 'الإحصاءات', <ChartIcon />)}
         </nav>

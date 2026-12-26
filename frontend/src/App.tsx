@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import LoginPage from './pages/LoginPage'
 import ItemsPage from './pages/ItemsPage'
@@ -10,17 +10,23 @@ import UsersPage from './pages/UsersPage'
 import InvoicesPage from './pages/InvoicesPage'
 import InvoiceDetailPage from './pages/InvoiceDetailPage'
 import StatsPage from './pages/StatsPage'
+import PendingPage from './pages/PendingPage'
+import MobileShortagesPage from './pages/MobileShortagesPage'
 
 function RequireRole({ roles, children }: { roles: string[]; children: React.ReactNode }) {
   const { user } = useAuth()
-  if (!user) return <Navigate to="/login" replace />
+  const location = useLocation()
+  if (!user)
+    return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />
   if (!roles.includes(user.role)) return <Navigate to="/items" replace />
   return <>{children}</>
 }
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
-  if (!user) return <Navigate to="/login" replace />
+  const location = useLocation()
+  if (!user)
+    return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />
   return <>{children}</>
 }
 
@@ -83,6 +89,22 @@ export default function App() {
           element={
             <Protected>
               <InvoiceDetailPage />
+            </Protected>
+          }
+        />
+        <Route
+          path="/pending"
+          element={
+            <RequireRole roles={['ADMIN', 'PHARMACIST']}>
+              <PendingPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/m"
+          element={
+            <Protected>
+              <MobileShortagesPage />
             </Protected>
           }
         />

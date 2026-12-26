@@ -5,6 +5,12 @@ import type { InvoiceSummary } from '../api/client'
 import Shell from '../components/Shell'
 import { formatDateTime } from '../lib/format'
 
+const STATUS_LABEL: Record<string, string> = {
+  PENDING: 'معلقة',
+  CONFIRMED: 'مؤكدة',
+  REJECTED: 'مرفوضة',
+}
+
 export default function InvoicesPage() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -67,6 +73,7 @@ export default function InvoicesPage() {
               <tr>
                 <th>رقم الفاتورة</th>
                 <th>النوع</th>
+                <th>الحالة</th>
                 <th>اللي عملها</th>
                 <th>التاريخ</th>
                 <th className="num">السطور</th>
@@ -83,6 +90,11 @@ export default function InvoicesPage() {
                   <td className="mono">#{invoice.id}</td>
                   <td>
                     <span className="tag">{invoice.type}</span>
+                  </td>
+                  <td>
+                    <span className={`tag ${invoice.status.toLowerCase()}`}>
+                      {STATUS_LABEL[invoice.status]}
+                    </span>
                   </td>
                   <td>{invoice.userName}</td>
                   <td className="muted">{formatDateTime(invoice.createdAt)}</td>

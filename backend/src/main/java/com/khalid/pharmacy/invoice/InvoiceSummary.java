@@ -6,6 +6,7 @@ import java.time.Instant;
 public record InvoiceSummary(
         Integer id,
         String type,
+        InvoiceStatus status,
         String userName,
         Instant createdAt,
         long lineCount,

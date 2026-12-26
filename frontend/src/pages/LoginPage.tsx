@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const redirect = params.get('redirect') || '/items'
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -18,7 +20,7 @@ export default function LoginPage() {
     setBusy(true)
     try {
       await login(name.trim(), password)
-      navigate('/items', { replace: true })
+      navigate(redirect, { replace: true })
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'مش قادر أوصل للسيرفر')
     } finally {

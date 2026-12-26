@@ -63,9 +63,12 @@ export interface UserRow {
   joinedAt: string
 }
 
+export type InvoiceStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED'
+
 export interface InvoiceSummary {
   id: number
   type: string
+  status: InvoiceStatus
   userName: string
   createdAt: string
   lineCount: number
@@ -106,6 +109,7 @@ export interface RecordResult {
 export interface InvoiceResult {
   id: number
   type: string
+  status: InvoiceStatus
   userId: number
   userName: string
   createdAt: string
@@ -221,6 +225,19 @@ export const api = {
   },
   stats() {
     return request<Stats>('/stats')
+  },
+  /** طلب سحب من الموبايل: بيتسجل معلق ومستني تأكيد من الكمبيوتر. */
+  requestWithdraw(input: { type: string | null; records: { itemId: number; quantity: number }[] }) {
+    return request<InvoiceResult>('/invoices/requests', { method: 'POST', body: input })
+  },
+  pendingInvoices() {
+    return request<InvoiceSummary[]>('/invoices/pending')
+  },
+  confirmInvoice(id: number) {
+    return request<InvoiceResult>(`/invoices/${id}/confirm`, { method: 'POST' })
+  },
+  rejectInvoice(id: number) {
+    return request<InvoiceResult>(`/invoices/${id}/reject`, { method: 'POST' })
   },
   createInvoice(
     mode: 'withdraw' | 'add',

@@ -5,6 +5,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
+    // host: true عشان الموبايل يفتح الصفحة من عنوان الكمبيوتر على نفس شبكة الواي فاي
+    host: true,
     proxy: {
       // الفرونت بينادي /api، والبروكسي بيوصله للسبرينج في التطوير.
       // تقدر تغيّر العنوان بـ API_TARGET لو الباك إند على بورت تاني.

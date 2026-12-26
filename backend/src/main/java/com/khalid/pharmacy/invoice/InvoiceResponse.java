@@ -8,6 +8,7 @@ import java.util.List;
 public record InvoiceResponse(
         Integer id,
         String type,
+        InvoiceStatus status,
         Integer userId,
         String userName,
         Instant createdAt,

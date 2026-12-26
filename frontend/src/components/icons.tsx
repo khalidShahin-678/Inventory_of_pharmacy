@@ -136,3 +136,21 @@ export function InboxDownIcon({ size = 20 }: IconProps) {
     </svg>
   )
 }
+
+export function ArrowDownIcon({ size = 20 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...base} aria-hidden="true">
+      <path d="M12 4.5v15" />
+      <path d="m5.5 13 6.5 6.5 6.5-6.5" />
+    </svg>
+  )
+}
+
+export function BellIcon({ size = 20 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...base} aria-hidden="true">
+      <path d="M6 9.5a6 6 0 0 1 12 0c0 3.6 1.4 5 1.4 5H4.6s1.4-1.4 1.4-5Z" />
+      <path d="M10 18.4a2 2 0 0 0 4 0" />
+    </svg>
+  )
+}
