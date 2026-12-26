@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
-import type { Category, InvoiceStatus, InvoiceSummary, Item } from '../api/client'
+import type { Category, InvoiceStatus, InvoiceSummary, Item, RecordProblem } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { formatDateTime } from '../lib/format'
 import {
@@ -44,6 +44,7 @@ export default function MobileShortagesPage() {
   const [pendingBusy, setPendingBusy] = useState<number | null>(null)
   const [pendingMsg, setPendingMsg] = useState<string | null>(null)
   const [pendingError, setPendingError] = useState<string | null>(null)
+  const [pendingProblems, setPendingProblems] = useState<RecordProblem[]>([])
 
   const canConfirm = user?.role === 'ADMIN' || user?.role === 'PHARMACIST'
 
@@ -181,6 +182,7 @@ export default function MobileShortagesPage() {
     setPendingBusy(id)
     setPendingMsg(null)
     setPendingError(null)
+    setPendingProblems([])
     try {
       if (action === 'confirm') {
         await api.confirmInvoice(id)
@@ -191,7 +193,12 @@ export default function MobileShortagesPage() {
       }
       await loadPending()
     } catch (e) {
-      setPendingError(e instanceof ApiError ? e.message : 'حصل خطأ، جرّب تاني')
+      if (e instanceof ApiError) {
+        setPendingError(e.message)
+        setPendingProblems(e.recordProblems)
+      } else {
+        setPendingError('حصل خطأ، جرّب تاني')
+      }
     } finally {
       setPendingBusy(null)
     }
@@ -418,6 +425,18 @@ export default function MobileShortagesPage() {
           <div className="m-list">
             {pendingMsg && <p className="success">{pendingMsg}</p>}
             {pendingError && <p className="alert">{pendingError}</p>}
+
+            {pendingProblems.length > 0 && (
+              <div className="m-problems">
+                {pendingProblems.map((problem, index) => (
+                  <div key={index} className="m-problem">
+                    <strong>{problem.itemName ?? `صنف #${problem.itemId}`}</strong>: المطلوب{' '}
+                    {problem.requested} والمتاح {problem.available}
+                  </div>
+                ))}
+                <p className="muted m-problem-hint">ارفض الطلب واعمله من جديد بالكمية المتاحة.</p>
+              </div>
+            )}
 
             {pendingRows.length === 0 ? (
               <p className="empty-note">

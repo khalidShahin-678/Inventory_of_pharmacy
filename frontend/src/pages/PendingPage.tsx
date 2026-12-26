@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
-import type { InvoiceSummary } from '../api/client'
+import type { InvoiceSummary, RecordProblem } from '../api/client'
 import Shell from '../components/Shell'
 import { formatDateTime } from '../lib/format'
 
@@ -10,6 +10,7 @@ export default function PendingPage() {
   const [error, setError] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
+  const [problems, setProblems] = useState<{ id: number; rows: RecordProblem[] } | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -34,6 +35,7 @@ export default function PendingPage() {
     setBusyId(id)
     setError(null)
     setFlash(null)
+    setProblems(null)
     try {
       if (action === 'confirm') {
         await api.confirmInvoice(id)
@@ -44,7 +46,12 @@ export default function PendingPage() {
       }
       await load()
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'حصل خطأ، جرّب تاني')
+      if (e instanceof ApiError) {
+        setError(e.message)
+        if (e.recordProblems.length > 0) setProblems({ id, rows: e.recordProblems })
+      } else {
+        setError('حصل خطأ، جرّب تاني')
+      }
     } finally {
       setBusyId(null)
     }
@@ -63,6 +70,21 @@ export default function PendingPage() {
 
       {flash && <p className="success">{flash}</p>}
       {error && <p className="alert">{error}</p>}
+
+      {problems && (
+        <div className="card problems-card">
+          <h3 className="card-title">الطلب رقم {problems.id} مش قادر يتأكد</h3>
+          <ul className="problems-list">
+            {problems.rows.map((problem, index) => (
+              <li key={index}>
+                <strong>{problem.itemName ?? `صنف #${problem.itemId}`}</strong>: المطلوب{' '}
+                {problem.requested} والمتاح {problem.available}
+              </li>
+            ))}
+          </ul>
+          <p className="muted">ارفض الطلب واعمله من جديد بالكمية المتاحة.</p>
+        </div>
+      )}
 
       {loading ? (
         <p className="muted center">بيتم التحميل...</p>
