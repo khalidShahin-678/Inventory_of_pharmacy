@@ -31,10 +31,9 @@ export default function MobileShortagesPage() {
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState<string | null>(null)
 
-  const [draft, setDraft] = useState<Record<number, number>>({})
-  const [basket, setBasket] = useState<Record<number, number>>({})
-  const [added, setAdded] = useState<Record<number, number>>({})
-  const [activeId, setActiveId] = useState<number | null>(null)
+  /** الكميات المطلوبة: أي كمية تتكتب بتتسجل هنا على طول، مفيش خطوة إضافة. */
+  const [quantities, setQuantities] = useState<Record<number, number>>({})
+  const [selectedId, setSelectedId] = useState<number | null>(null)
 
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -83,10 +82,24 @@ export default function MobileShortagesPage() {
       .sort(byEnglishName)
   }, [items, search, categoryId])
 
-  const basketLines = Object.entries(basket)
+  const lines = Object.entries(quantities)
     .map(([id, quantity]) => ({ id: Number(id), quantity }))
     .filter((line) => line.quantity > 0)
-  const totalQuantity = basketLines.reduce((sum, line) => sum + line.quantity, 0)
+  const totalQuantity = lines.reduce((sum, line) => sum + line.quantity, 0)
+
+  const selectedIndex = visible.findIndex((item) => item.id === selectedId)
+  const hasNext = selectedIndex >= 0 && selectedIndex < visible.length - 1
+
+  // أول صنف بيتحدد لوحده، وأي تغيير في البحث أو التصنيف بيعيد الاختيار لأول صنف
+  useEffect(() => {
+    if (!hasFilter || visible.length === 0) {
+      setSelectedId(null)
+      return
+    }
+    setSelectedId((current) =>
+      current !== null && visible.some((item) => item.id === current) ? current : visible[0].id,
+    )
+  }, [visible, hasFilter])
 
   const loadPending = useCallback(async () => {
     if (!canConfirm) return
@@ -106,26 +119,6 @@ export default function MobileShortagesPage() {
     }, 8000)
     return () => window.clearInterval(timer)
   }, [canConfirm, loadPending])
-
-  async function decide(id: number, action: 'confirm' | 'reject') {
-    setPendingBusy(id)
-    setPendingMsg(null)
-    setPendingError(null)
-    try {
-      if (action === 'confirm') {
-        await api.confirmInvoice(id)
-        setPendingMsg(`الفاتورة رقم ${id} اتأكدت، والكميات اتخصمت من المخزن.`)
-      } else {
-        await api.rejectInvoice(id)
-        setPendingMsg(`الفاتورة رقم ${id} اترفضت، ومفيش أي تغيير في المخزن.`)
-      }
-      await loadPending()
-    } catch (e) {
-      setPendingError(e instanceof ApiError ? e.message : 'حصل خطأ، جرّب تاني')
-    } finally {
-      setPendingBusy(null)
-    }
-  }
 
   useEffect(() => {
     if (step !== 'sent' || requestId === null) return undefined
@@ -153,43 +146,61 @@ export default function MobileShortagesPage() {
     }
   }, [step, requestId])
 
-  function setDraftQuantity(item: Item, value: number) {
+  /** الكمية بتتسجل في الطلب على طول، من غير أي زرار إضافة. */
+  function setQuantity(item: Item, value: number) {
     let quantity = Math.floor(value)
     if (!Number.isFinite(quantity) || quantity < 0) quantity = 0
     if (quantity > item.quantity) quantity = item.quantity
-    setDraft((current) => ({ ...current, [item.id]: quantity }))
+
+    setError(null)
+    setQuantities((current) => {
+      const next = { ...current }
+      if (quantity <= 0) delete next[item.id]
+      else next[item.id] = quantity
+      return next
+    })
   }
 
-  function moveNext(item: Item) {
-    const index = visible.findIndex((row) => row.id === item.id)
-    const next = index >= 0 ? visible[index + 1] : undefined
-    setActiveId(next ? next.id : null)
-    if (next) {
-      window.setTimeout(() => {
-        document
-          .getElementById(`m-item-${next.id}`)
-          ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-      }, 40)
-    }
+  function selectRow(item: Item) {
+    setSelectedId(item.id)
+    document
+      .getElementById(`m-item-${item.id}`)
+      ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }
 
-  /** السهم: الكمية المختارة تتضاف للفاتورة، والاختيار ينزل للصنف اللي بعده. */
-  function confirmAndNext(item: Item) {
-    const quantity = draft[item.id] ?? 0
-    if (quantity > 0) {
-      setBasket((current) => ({ ...current, [item.id]: (current[item.id] ?? 0) + quantity }))
-      setAdded((current) => ({ ...current, [item.id]: quantity }))
-      setDraft((current) => ({ ...current, [item.id]: 0 }))
+  function goNext() {
+    if (!hasNext) return
+    const next = visible[selectedIndex + 1]
+    setSelectedId(next.id)
+    document
+      .getElementById(`m-item-${next.id}`)
+      ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }
+
+  async function decide(id: number, action: 'confirm' | 'reject') {
+    setPendingBusy(id)
+    setPendingMsg(null)
+    setPendingError(null)
+    try {
+      if (action === 'confirm') {
+        await api.confirmInvoice(id)
+        setPendingMsg(`الفاتورة رقم ${id} اتأكدت، والكميات اتخصمت من المخزن.`)
+      } else {
+        await api.rejectInvoice(id)
+        setPendingMsg(`الفاتورة رقم ${id} اترفضت، ومفيش أي تغيير في المخزن.`)
+      }
+      await loadPending()
+    } catch (e) {
+      setPendingError(e instanceof ApiError ? e.message : 'حصل خطأ، جرّب تاني')
+    } finally {
+      setPendingBusy(null)
     }
-    moveNext(item)
   }
 
   function startOver() {
     setStep('start')
-    setBasket({})
-    setDraft({})
-    setAdded({})
-    setActiveId(null)
+    setQuantities({})
+    setSelectedId(null)
     setSearch('')
     setCategoryId(null)
     setRequestId(null)
@@ -198,13 +209,13 @@ export default function MobileShortagesPage() {
   }
 
   async function submit() {
-    if (basketLines.length === 0) return
+    if (lines.length === 0) return
     setError(null)
     setBusy(true)
     try {
       const created = await api.requestWithdraw({
         type: null,
-        records: basketLines.map((line) => ({ itemId: line.id, quantity: line.quantity })),
+        records: lines.map((line) => ({ itemId: line.id, quantity: line.quantity })),
       })
       setRequestId(created.id)
       setStatus(created.status)
@@ -315,59 +326,55 @@ export default function MobileShortagesPage() {
               <p className="empty-note">مفيش صنف مطابق.</p>
             ) : (
               visible.map((item) => {
-                const quantity = draft[item.id] ?? 0
-                const addedQuantity = added[item.id] ?? 0
+                const quantity = quantities[item.id] ?? 0
+                const isSelected = selectedId === item.id
                 const classes = ['m-row']
-                if (activeId === item.id) classes.push('active')
-                if (addedQuantity > 0) classes.push('done')
+                if (isSelected) classes.push('active')
+                if (quantity > 0) classes.push('done')
                 return (
-                  <div key={item.id} id={`m-item-${item.id}`} className={classes.join(' ')}>
+                  <div
+                    key={item.id}
+                    id={`m-item-${item.id}`}
+                    className={classes.join(' ')}
+                    onClick={() => selectRow(item)}
+                  >
                     <div className="m-row-main">
                       <div className="item-name">{item.arabicName}</div>
                       <div className="item-sub">
                         المتاح {item.quantity}
-                        {addedQuantity > 0 && (
-                          <span className="m-added"> · اتضاف {addedQuantity}</span>
-                        )}
+                        {quantity > 0 && <span className="m-picked"> · مطلوب {quantity}</span>}
                       </div>
                     </div>
 
-                    <div className="stepper m-stepper">
-                      <button
-                        type="button"
-                        onClick={() => setDraftQuantity(item, quantity - 1)}
-                        disabled={quantity === 0}
-                        aria-label="قلل"
-                      >
-                        <MinusIcon />
-                      </button>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        max={item.quantity}
-                        value={quantity}
-                        onChange={(event) => setDraftQuantity(item, Number(event.target.value))}
-                        aria-label={`كمية ${item.arabicName}`}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setDraftQuantity(item, quantity + 1)}
-                        disabled={item.quantity === 0 || quantity >= item.quantity}
-                        aria-label="زوّد"
-                      >
-                        <PlusIcon size={16} />
-                      </button>
-                    </div>
-
-                    <button
-                      className="m-next"
-                      onClick={() => confirmAndNext(item)}
-                      aria-label={`خلّص ${item.arabicName} وروح للي بعده`}
-                      title="أضف للفاتورة وروح للي بعده"
-                    >
-                      <ArrowDownIcon />
-                    </button>
+                    {isSelected && (
+                      <div className="stepper m-stepper" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => setQuantity(item, quantity - 1)}
+                          disabled={quantity === 0}
+                          aria-label="قلل"
+                        >
+                          <MinusIcon />
+                        </button>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={item.quantity}
+                          value={quantity}
+                          onChange={(event) => setQuantity(item, Number(event.target.value))}
+                          aria-label={`كمية ${item.arabicName}`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setQuantity(item, quantity + 1)}
+                          disabled={item.quantity === 0 || quantity >= item.quantity}
+                          aria-label="زوّد"
+                        >
+                          <PlusIcon size={16} />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )
               })
@@ -377,15 +384,22 @@ export default function MobileShortagesPage() {
           {error && <p className="alert m-alert">{error}</p>}
 
           <div className="m-bar">
+            <button
+              className="m-next"
+              onClick={goNext}
+              disabled={!hasNext}
+              aria-label="روح للصنف اللي بعده"
+              title="روح للصنف اللي بعده"
+            >
+              <ArrowDownIcon />
+            </button>
+
             <div className="m-bar-info">
-              <strong>{basketLines.length} صنف</strong>
+              <strong>{lines.length} صنف</strong>
               <span className="muted">{totalQuantity} وحدة</span>
             </div>
-            <button
-              className="btn danger"
-              onClick={submit}
-              disabled={busy || basketLines.length === 0}
-            >
+
+            <button className="btn danger" onClick={submit} disabled={busy || lines.length === 0}>
               {busy ? 'بيتبعت...' : 'إنهاء'}
             </button>
           </div>
@@ -472,8 +486,8 @@ export default function MobileShortagesPage() {
               <div className="m-spinner" />
               <h2>مستني تأكيد من الكمبيوتر</h2>
               <p className="muted">
-                الطلب رقم {requestId} اتبعت، و{totalQuantity} وحدة في {basketLines.length} صنف. أول
-                ما الكمبيوتر يأكده الصفحة هتتحدث لوحدها.
+                الطلب رقم {requestId} اتبعت، و{totalQuantity} وحدة في {lines.length} صنف. أول ما
+                الكمبيوتر يأكده الصفحة هتتحدث لوحدها.
               </p>
               <button className="btn ghost" onClick={startOver}>
                 إلغاء والرجوع
