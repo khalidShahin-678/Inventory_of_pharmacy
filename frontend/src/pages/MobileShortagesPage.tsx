@@ -12,6 +12,7 @@ import {
   MinusIcon,
   PlusIcon,
   SearchIcon,
+  SettingsIcon,
 } from '../components/icons'
 
 type Step = 'start' | 'pick' | 'sent' | 'pending'
@@ -253,6 +254,14 @@ export default function MobileShortagesPage() {
             {pendingRows.length > 0 && <span className="m-bell-badge">{pendingRows.length}</span>}
           </button>
         )}
+        <button
+          className="icon-btn"
+          onClick={() => navigate('/settings')}
+          aria-label="إعدادات السيرفر"
+          title="إعدادات السيرفر"
+        >
+          <SettingsIcon />
+        </button>
         <button
           className="icon-btn"
           onClick={() => {

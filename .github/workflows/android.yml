@@ -1,0 +1,69 @@
+name: بناء APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: تجهيز Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: تجهيز Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: تجهيز Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: بناء الفرونت
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: نسخ ملفات الفرونت جوه مشروع الأندرويد
+        working-directory: frontend
+        run: npx cap sync android
+
+      - name: بناء APK
+        working-directory: frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: رفع الـ APK كـ artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pharmacy-debug-apk
+          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: تحديث الإصدار اللي فيه آخر APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: آخر نسخة APK
+          body: |
+            نسخة الموبايل من مخزن الصيدلية، بتتبني أوتوماتيك من آخر تعديل على main.
+            نزّل الملف من تحت وثبّته على الأندرويد.
+          files: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          prerelease: true
+          make_latest: false

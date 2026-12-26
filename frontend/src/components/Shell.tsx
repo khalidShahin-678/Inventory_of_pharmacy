@@ -12,6 +12,7 @@ import {
   InboxDownIcon,
   LogoutIcon,
   ReceiptIcon,
+  SettingsIcon,
   UsersIcon,
 } from './icons'
 
@@ -102,6 +103,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           {canSeeStats && link('/pending', 'الطلبات المعلقة', <BellIcon />, pendingCount)}
           {link('/invoices', 'الفواتير', <ReceiptIcon />)}
           {canSeeStats && link('/stats', 'الإحصاءات', <ChartIcon />)}
+          {link('/settings', 'إعدادات السيرفر', <SettingsIcon />)}
         </nav>
 
         <div className="sidebar-foot">

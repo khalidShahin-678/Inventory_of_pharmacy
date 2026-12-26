@@ -1,3 +1,5 @@
+import { getServerUrl } from './server'
+
 export type Role = 'ADMIN' | 'PHARMACIST' | 'NORMAL_USER'
 
 export interface AuthUser {
@@ -155,7 +157,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     }
   }
 
-  const response = await fetch(`/api${path}`, {
+  // على الموبايل بنستخدم عنوان السيرفر المحفوظ، وعلى الكمبيوتر العنوان النسبي.
+  const response = await fetch(`${getServerUrl()}/api${path}`, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),

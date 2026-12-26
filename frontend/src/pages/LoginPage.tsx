@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 
@@ -66,6 +66,10 @@ export default function LoginPage() {
         <button className="btn primary block" type="submit" disabled={busy}>
           {busy ? 'بيتم الدخول...' : 'دخول'}
         </button>
+
+        <Link className="muted center" to="/settings">
+          إعدادات السيرفر
+        </Link>
       </form>
     </div>
   )

@@ -12,6 +12,7 @@ import InvoiceDetailPage from './pages/InvoiceDetailPage'
 import StatsPage from './pages/StatsPage'
 import PendingPage from './pages/PendingPage'
 import MobileShortagesPage from './pages/MobileShortagesPage'
+import SettingsPage from './pages/SettingsPage'
 
 function RequireRole({ roles, children }: { roles: string[]; children: React.ReactNode }) {
   const { user } = useAuth()
@@ -35,6 +36,8 @@ export default function App() {
     <AuthProvider>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        {/* إعدادات السيرفر مفتوحة قبل الدخول كمان، لأن العنوان الغلط بيمنع الدخول أصلاً */}
+        <Route path="/settings" element={<SettingsPage />} />
         <Route
           path="/items"
           element={
