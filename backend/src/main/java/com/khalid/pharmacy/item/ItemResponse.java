@@ -1,5 +1,7 @@
 package com.khalid.pharmacy.item;
 
+import com.khalid.pharmacy.user.User;
+
 import java.time.Instant;
 
 public record ItemResponse(
@@ -16,6 +18,7 @@ public record ItemResponse(
 ) {
 
     public static ItemResponse from(Item item) {
+        User creator = item.getCreatedBy();
         return new ItemResponse(
                 item.getId(),
                 item.getBarcode(),
@@ -24,8 +27,8 @@ public record ItemResponse(
                 item.getQuantity(),
                 item.getCategory().getId(),
                 item.getCategory().getName(),
-                item.getCreatedBy().getId(),
-                item.getCreatedBy().getName(),
+                creator == null ? null : creator.getId(),
+                creator == null ? null : creator.getName(),
                 item.getCreatedAt()
         );
     }

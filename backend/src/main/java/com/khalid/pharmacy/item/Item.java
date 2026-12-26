@@ -42,9 +42,12 @@ public class Item {
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
 
-    /** المستخدم اللي أضاف الصنف. مش بيتغير بعد الإنشاء. */
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "created_by", nullable = false)
+    /**
+     * المستخدم اللي أضاف الصنف. مش بيتغير بعد الإنشاء.
+     * بيبقى null للأصناف القديمة اللي صاحبها مش معروف، مش لمستخدم مخترع.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by")
     private User createdBy;
 
     @Column(name = "created_at", nullable = false, updatable = false)
