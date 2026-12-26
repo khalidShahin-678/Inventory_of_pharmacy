@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import type { InvoiceSummary } from '../api/client'
 import Shell from '../components/Shell'
@@ -7,6 +7,8 @@ import { formatDateTime } from '../lib/format'
 
 export default function InvoicesPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const flash = (location.state as { flash?: string } | null)?.flash ?? null
   const [invoices, setInvoices] = useState<InvoiceSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -41,6 +43,7 @@ export default function InvoicesPage() {
         </button>
       </div>
 
+      {flash && <p className="success">{flash}</p>}
       {error && <p className="alert">{error}</p>}
 
       {loading ? (

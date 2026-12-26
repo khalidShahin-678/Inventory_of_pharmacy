@@ -4,19 +4,14 @@ import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import type { Item, RecordProblem } from '../api/client'
 import Shell from '../components/Shell'
+import ItemPickerModal from '../components/ItemPickerModal'
+import { PlusIcon, TrashIcon } from '../components/icons'
 
 type Mode = 'withdraw' | 'add'
 
 interface Line {
-  key: number
-  itemId: string
-  quantity: string
-}
-
-let nextKey = 2
-
-function emptyLine(): Line {
-  return { key: nextKey++, itemId: '', quantity: '' }
+  item: Item
+  quantity: number
 }
 
 export default function NewMovementPage() {
@@ -24,7 +19,8 @@ export default function NewMovementPage() {
   const [mode, setMode] = useState<Mode>('withdraw')
   const [type, setType] = useState('')
   const [items, setItems] = useState<Item[]>([])
-  const [lines, setLines] = useState<Line[]>([emptyLine()])
+  const [lines, setLines] = useState<Line[]>([])
+  const [pickerOpen, setPickerOpen] = useState(false)
   const [problems, setProblems] = useState<Record<number, RecordProblem>>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -44,18 +40,33 @@ export default function NewMovementPage() {
     }
   }, [])
 
-  const itemsById = useMemo(() => {
-    const map = new Map<number, Item>()
-    items.forEach((item) => map.set(item.id, item))
-    return map
-  }, [items])
+  const isWithdraw = mode === 'withdraw'
+  const total = useMemo(() => lines.reduce((sum, line) => sum + line.quantity, 0), [lines])
 
-  function updateLine(key: number, patch: Partial<Line>) {
-    setLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)))
+  function addItem(item: Item, quantity: number) {
+    setProblems({})
+    setLines((current) => {
+      const existing = current.findIndex((line) => line.item.id === item.id)
+      if (existing === -1) return [...current, { item, quantity }]
+      const next = [...current]
+      next[existing] = { ...next[existing], quantity: next[existing].quantity + quantity }
+      return next
+    })
+    setPickerOpen(false)
   }
 
-  function removeLine(key: number) {
-    setLines((current) => (current.length === 1 ? current : current.filter((l) => l.key !== key)))
+  function setQuantity(index: number, value: string) {
+    const quantity = Number(value)
+    setLines((current) =>
+      current.map((line, i) =>
+        i === index ? { ...line, quantity: Number.isFinite(quantity) ? quantity : 0 } : line,
+      ),
+    )
+  }
+
+  function removeLine(index: number) {
+    setProblems({})
+    setLines((current) => current.filter((_, i) => i !== index))
   }
 
   async function onSubmit(event: FormEvent) {
@@ -63,12 +74,12 @@ export default function NewMovementPage() {
     setError(null)
     setProblems({})
 
-    const records = lines
-      .filter((line) => line.itemId !== '' && line.quantity !== '')
-      .map((line) => ({ itemId: Number(line.itemId), quantity: Number(line.quantity) }))
-
-    if (records.length === 0) {
-      setError('ضيف سطر واحد على الأقل')
+    if (lines.length === 0) {
+      setError('ضيف صنف واحد على الأقل')
+      return
+    }
+    if (lines.some((line) => line.quantity <= 0)) {
+      setError('كل سطر لازم تكون كميته أكبر من صفر')
       return
     }
 
@@ -76,9 +87,9 @@ export default function NewMovementPage() {
     try {
       const result = await api.createInvoice(mode, {
         type: type.trim() === '' ? null : type.trim(),
-        records,
+        records: lines.map((line) => ({ itemId: line.item.id, quantity: line.quantity })),
       })
-      navigate('/items', {
+      navigate('/invoices', {
         replace: true,
         state: {
           flash:
@@ -103,8 +114,6 @@ export default function NewMovementPage() {
     }
   }
 
-  const isWithdraw = mode === 'withdraw'
-
   return (
     <Shell>
       <div className="page-head">
@@ -112,13 +121,13 @@ export default function NewMovementPage() {
           <h2>حركة مخزن</h2>
           <p className="muted">سحب أو إضافة أكتر من صنف في فاتورة واحدة</p>
         </div>
-        <button className="btn ghost" onClick={() => navigate('/items')}>
+        <button className="btn ghost" onClick={() => navigate('/invoices')}>
           رجوع
         </button>
       </div>
 
       <form className="card form-card" onSubmit={onSubmit}>
-        <div className="segmented" role="tablist">
+        <div className="segmented">
           <button
             type="button"
             className={isWithdraw ? 'seg active' : 'seg'}
@@ -139,76 +148,74 @@ export default function NewMovementPage() {
           <span>نوع الفاتورة (اختياري)</span>
           <input
             value={type}
-            onChange={(e) => setType(e.target.value)}
+            onChange={(event) => setType(event.target.value)}
             placeholder={isWithdraw ? 'بيع' : 'شراء'}
           />
         </label>
 
-        <div className="lines">
-          <div className="lines-head">
-            <span>الصنف</span>
-            <span>الكمية</span>
-            <span />
+        <div className="basket-head">
+          <h3 className="basket-title">
+            أصناف الفاتورة <span className="basket-count">{lines.length}</span>
+          </h3>
+          <button type="button" className="btn primary" onClick={() => setPickerOpen(true)}>
+            <PlusIcon />
+            أضف صنف
+          </button>
+        </div>
+
+        {lines.length === 0 ? (
+          <div className="basket-empty">
+            <p className="muted">مفيش أصناف في الفاتورة لسه.</p>
+            <button type="button" className="btn ghost" onClick={() => setPickerOpen(true)}>
+              ابدأ بإضافة صنف
+            </button>
           </div>
-
-          {lines.map((line, index) => {
-            const selected = line.itemId === '' ? null : itemsById.get(Number(line.itemId))
-            const problem = problems[index]
-
-            return (
-              <div key={line.key} className={problem ? 'line has-error' : 'line'}>
-                <div className="line-main">
-                  <select
-                    value={line.itemId}
-                    onChange={(e) => updateLine(line.key, { itemId: e.target.value })}
-                    required
-                  >
-                    <option value="">اختر الصنف</option>
-                    {items.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.arabicName} · {item.categoryName}
-                      </option>
-                    ))}
-                  </select>
+        ) : (
+          <div className="basket">
+            {lines.map((line, index) => {
+              const problem = problems[index]
+              const after = line.item.quantity + (isWithdraw ? -line.quantity : line.quantity)
+              return (
+                <div key={line.item.id} className={problem ? 'basket-row has-error' : 'basket-row'}>
+                  <div className="basket-item">
+                    <div className="item-name">{line.item.arabicName}</div>
+                    <div className="item-sub">
+                      {line.item.englishName} · <span className="tag">{line.item.categoryName}</span>
+                    </div>
+                  </div>
 
                   <input
+                    className="basket-qty"
                     type="number"
                     min={1}
                     value={line.quantity}
-                    onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
-                    placeholder="0"
-                    required
+                    onChange={(event) => setQuantity(index, event.target.value)}
+                    aria-label={`كمية ${line.item.arabicName}`}
                   />
+
+                  <div className="basket-after">
+                    {problem ? (
+                      <span className="line-error">{problem.message}</span>
+                    ) : (
+                      <span className={after < 0 ? 'muted zero-text' : 'muted'}>
+                        المتاح {line.item.quantity}، وبعد الحركة {after}
+                      </span>
+                    )}
+                  </div>
 
                   <button
                     type="button"
-                    className="btn ghost icon-btn"
-                    onClick={() => removeLine(line.key)}
-                    disabled={lines.length === 1}
-                    aria-label="احذف السطر"
+                    className="icon-btn"
+                    onClick={() => removeLine(index)}
+                    aria-label="احذف الصنف"
                   >
-                    ✕
+                    <TrashIcon />
                   </button>
                 </div>
-
-                <div className="line-hint">
-                  {problem ? (
-                    <span className="line-error">{problem.message}</span>
-                  ) : selected ? (
-                    <span className="muted">
-                      المتاح دلوقتي: {selected.quantity}، وبعد الحركة:{' '}
-                      {selected.quantity + (Number(line.quantity) || 0) * (isWithdraw ? -1 : 1)}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-
-        <button type="button" className="btn ghost" onClick={() => setLines((c) => [...c, emptyLine()])}>
-          + سطر جديد
-        </button>
+              )
+            })}
+          </div>
+        )}
 
         {error && <p className="alert" role="alert">{error}</p>}
 
@@ -216,11 +223,18 @@ export default function NewMovementPage() {
           <button className={isWithdraw ? 'btn danger' : 'btn primary'} type="submit" disabled={busy}>
             {busy ? 'بيتم التسجيل...' : isWithdraw ? 'سجّل السحب' : 'سجّل الإضافة'}
           </button>
-          <button className="btn ghost" type="button" onClick={() => navigate('/items')}>
-            إلغاء
-          </button>
+          <span className="muted total-hint">
+            {lines.length} صنف، إجمالي الكمية {total}
+          </span>
         </div>
       </form>
+
+      <ItemPickerModal
+        open={pickerOpen}
+        items={items}
+        onClose={() => setPickerOpen(false)}
+        onAdd={addItem}
+      />
     </Shell>
   )
 }
