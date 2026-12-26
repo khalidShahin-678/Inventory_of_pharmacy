@@ -47,6 +47,8 @@ export default function ShortagesPage() {
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase()
     return items
+      // الأصناف اللي رصيدها صفر مش بتنفع تتسحب، فمش بنعرضها في قائمة النواقص
+      .filter((item) => item.quantity > 0)
       .filter((item) => categoryId === 'all' || String(item.categoryId) === categoryId)
       .filter(
         (item) =>
@@ -223,7 +225,9 @@ export default function ShortagesPage() {
 
           <div className="pane-body">
             {visible.length === 0 ? (
-              <p className="empty-note">مفيش صنف مطابق للبحث.</p>
+              <p className="empty-note">
+                {items.length === 0 ? 'مفيش أصناف لسه.' : 'مفيش صنف مطابق برصيد موجود.'}
+              </p>
             ) : (
               visible.map((item) => {
                 const quantity = chosen[item.id] ?? 0

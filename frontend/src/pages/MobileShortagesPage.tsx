@@ -70,6 +70,8 @@ export default function MobileShortagesPage() {
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase()
     return items
+      // الأصناف اللي رصيدها صفر مش بتنفع تتسحب، فمش بنعرضها هنا
+      .filter((item) => item.quantity > 0)
       .filter((item) => {
         if (categoryId === null || categoryId === 'all') return true
         return String(item.categoryId) === categoryId
@@ -163,20 +165,28 @@ export default function MobileShortagesPage() {
     })
   }
 
+  /**
+   * الصنف اللي عليه الدور بيتحط دايمًا على نفس المستوى في الشاشة
+   * (حوالي التلت العلوي)، فالصفحة مش بتتنطط وانت ماشي بالسهم.
+   */
+  function focusRow(id: number) {
+    const element = document.getElementById(`m-item-${id}`)
+    if (!element) return
+    const top = element.getBoundingClientRect().top + window.scrollY
+    const target = top - window.innerHeight * 0.3
+    window.scrollTo({ top: Math.max(0, target), behavior: 'smooth' })
+  }
+
   function selectRow(item: Item) {
     setSelectedId(item.id)
-    document
-      .getElementById(`m-item-${item.id}`)
-      ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    focusRow(item.id)
   }
 
   function goNext() {
     if (!hasNext) return
     const next = visible[selectedIndex + 1]
     setSelectedId(next.id)
-    document
-      .getElementById(`m-item-${next.id}`)
-      ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    focusRow(next.id)
   }
 
   async function decide(id: number, action: 'confirm' | 'reject') {
@@ -339,7 +349,9 @@ export default function MobileShortagesPage() {
             {!hasFilter ? (
               <p className="empty-note">اكتب اسم الصنف فوق، أو اختار تصنيف، والأصناف هتظهر هنا.</p>
             ) : visible.length === 0 ? (
-              <p className="empty-note">مفيش صنف مطابق.</p>
+              <p className="empty-note">
+                {items.length === 0 ? 'مفيش أصناف لسه.' : 'مفيش صنف مطابق برصيد موجود.'}
+              </p>
             ) : (
               visible.map((item) => {
                 const quantity = quantities[item.id] ?? 0
@@ -399,17 +411,18 @@ export default function MobileShortagesPage() {
 
           {error && <p className="alert m-alert">{error}</p>}
 
-          <div className="m-bar">
-            <button
-              className="m-next"
-              onClick={goNext}
-              disabled={!hasNext}
-              aria-label="روح للصنف اللي بعده"
-              title="روح للصنف اللي بعده"
-            >
-              <ArrowDownIcon />
-            </button>
+          {/* السهم بره الشريط، طاير فوقه على اليمين وثابت في مكانه */}
+          <button
+            className="m-next m-next-float"
+            onClick={goNext}
+            disabled={!hasNext}
+            aria-label="روح للصنف اللي بعده"
+            title="روح للصنف اللي بعده"
+          >
+            <ArrowDownIcon />
+          </button>
 
+          <div className="m-bar">
             <div className="m-bar-info">
               <strong>{lines.length} صنف</strong>
               <span className="muted">{totalQuantity} وحدة</span>
