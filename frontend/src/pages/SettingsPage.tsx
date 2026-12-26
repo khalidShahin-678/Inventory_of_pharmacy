@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { session } from '../api/client'
+import { session, timeoutSignal } from '../api/client'
 import { getServerUrl, isNativeApp, normalizeServerUrl, saveServerUrl } from '../api/server'
 import { useAuth } from '../auth/AuthContext'
 
@@ -36,7 +36,7 @@ export default function SettingsPage() {
       const response = await fetch(`${target}/api/ping`, {
         headers: { Accept: 'application/json' },
         // عنوان غلط ممكن يعلّق، فبنقطع المحاولة بعد 6 ثواني
-        signal: AbortSignal.timeout(6000),
+        signal: timeoutSignal(6000),
       })
       if (response.ok) {
         setOk(true)

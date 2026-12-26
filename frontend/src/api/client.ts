@@ -143,6 +143,12 @@ interface RequestOptions {
   auth?: boolean
 }
 
+/** مهلة قصوى للطلب، ولو المتصفح/الويب فيو مش بيدعمها بنكمّل من غيرها. */
+export function timeoutSignal(ms: number): AbortSignal | undefined {
+  const impl = AbortSignal as unknown as { timeout?: (value: number) => AbortSignal }
+  return typeof impl.timeout === 'function' ? impl.timeout(ms) : undefined
+}
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, auth = true } = options
   const headers: Record<string, string> = {}
@@ -165,7 +171,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       // لو العنوان غلط الطلب ممكن يعلّق دقايق، فبنقطعه بعد 20 ثانية
-      signal: AbortSignal.timeout(20000),
+      signal: timeoutSignal(20000),
     })
   } catch {
     throw new ApiError(0, 'السيرفر مش بيرد. راجع عنوان السيرفر والشبكة.')
