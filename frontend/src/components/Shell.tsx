@@ -8,9 +8,14 @@ const ROLE_LABEL: Record<string, string> = {
   NORMAL_USER: 'مستخدم',
 }
 
+const linkClass = ({ isActive }: { isActive: boolean }) =>
+  isActive ? 'nav-link active' : 'nav-link'
+
 export default function Shell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const isAdmin = user?.role === 'ADMIN'
+  const canSeeStats = isAdmin || user?.role === 'PHARMACIST' 
 
   return (
     <div className="app-shell">
@@ -21,15 +26,25 @@ export default function Shell({ children }: { children: ReactNode }) {
         </button>
 
         <nav className="nav">
-          <NavLink to="/items" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+          <NavLink to="/items" className={linkClass}>
             الأصناف
           </NavLink>
-          <NavLink
-            to="/movement"
-            className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
-          >
+          <NavLink to="/movement" className={linkClass}>
             حركة مخزن
           </NavLink>
+          <NavLink to="/invoices" className={linkClass}>
+            الفواتير
+          </NavLink>
+          {canSeeStats && (
+            <NavLink to="/stats" className={linkClass}>
+              الإحصاءات
+            </NavLink>
+          )}
+          {isAdmin && (
+            <NavLink to="/users" className={linkClass}>
+              المستخدمون
+            </NavLink>
+          )}
         </nav>
 
         <div className="topbar-user">

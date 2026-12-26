@@ -5,6 +5,17 @@ import ItemsPage from './pages/ItemsPage'
 import NewItemPage from './pages/NewItemPage'
 import NewMovementPage from './pages/NewMovementPage'
 import EditItemPage from './pages/EditItemPage'
+import UsersPage from './pages/UsersPage'
+import InvoicesPage from './pages/InvoicesPage'
+import InvoiceDetailPage from './pages/InvoiceDetailPage'
+import StatsPage from './pages/StatsPage'
+
+function RequireRole({ roles, children }: { roles: string[]; children: React.ReactNode }) {
+  const { user } = useAuth()
+  if (!user) return <Navigate to="/login" replace />
+  if (!roles.includes(user.role)) return <Navigate to="/items" replace />
+  return <>{children}</>
+}
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
@@ -47,6 +58,38 @@ export default function App() {
             <Protected>
               <EditItemPage />
             </Protected>
+          }
+        />
+        <Route
+          path="/invoices"
+          element={
+            <Protected>
+              <InvoicesPage />
+            </Protected>
+          }
+        />
+        <Route
+          path="/invoices/:id"
+          element={
+            <Protected>
+              <InvoiceDetailPage />
+            </Protected>
+          }
+        />
+        <Route
+          path="/stats"
+          element={
+            <RequireRole roles={['ADMIN', 'PHARMACIST']}>
+              <StatsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/users"
+          element={
+            <RequireRole roles={['ADMIN']}>
+              <UsersPage />
+            </RequireRole>
           }
         />
         <Route path="*" element={<Navigate to="/items" replace />} />

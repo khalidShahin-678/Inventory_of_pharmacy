@@ -56,6 +56,34 @@ export const session = {
   },
 }
 
+export interface UserRow {
+  id: number
+  name: string
+  role: Role
+  joinedAt: string
+}
+
+export interface InvoiceSummary {
+  id: number
+  type: string
+  userName: string
+  createdAt: string
+  lineCount: number
+  totalQuantity: number
+}
+
+export interface Stats {
+  totalItems: number
+  totalQuantity: number
+  outOfStock: number
+  lowStock: number
+  totalInvoices: number
+  totalRecords: number
+  movementsLast7Days: number
+  lowStockItems: { id: number; arabicName: string; categoryName: string; quantity: number }[]
+  topItems: { id: number; arabicName: string; movedQuantity: number }[]
+}
+
 export interface RecordProblem {
   position: number
   itemId: number | null
@@ -175,6 +203,24 @@ export const api = {
   },
   categories() {
     return request<Category[]>('/categories')
+  },
+  users() {
+    return request<UserRow[]>('/users')
+  },
+  createUser(input: { name: string; password: string; role: Role }) {
+    return request<UserRow>('/users', { method: 'POST', body: input })
+  },
+  updateUser(id: number, input: { name: string; password: string; role: Role }) {
+    return request<UserRow>(`/users/${id}`, { method: 'PUT', body: input })
+  },
+  invoices() {
+    return request<InvoiceSummary[]>('/invoices')
+  },
+  invoice(id: number) {
+    return request<InvoiceResult>(`/invoices/${id}`)
+  },
+  stats() {
+    return request<Stats>('/stats')
   },
   createInvoice(
     mode: 'withdraw' | 'add',

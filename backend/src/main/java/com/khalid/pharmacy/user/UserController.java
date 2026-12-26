@@ -2,6 +2,8 @@ package com.khalid.pharmacy.user;
 
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.khalid.pharmacy.security.AuthUser;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -45,7 +47,9 @@ public class UserController {
     /** تعديل اسم مستخدم أو دوره، للأدمن بس. */
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
-    public UserResponse rename(@PathVariable Integer id, @Valid @RequestBody UserRequest request) {
-        return userService.rename(id, request);
+    public UserResponse rename(@PathVariable Integer id,
+                               @Valid @RequestBody UserUpdateRequest request,
+                               @AuthenticationPrincipal AuthUser me) {
+        return userService.update(id, request, me);
     }
 }

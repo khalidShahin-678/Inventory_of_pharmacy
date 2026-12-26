@@ -617,3 +617,105 @@ p {
     display: table-cell;
   }
 }
+
+/* ---------- dashboard bits ---------- */
+.form-title {
+  font-size: 0.98rem;
+  color: #33475b;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.card-title {
+  font-size: 0.95rem;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid #eef3f6;
+}
+
+.pad {
+  padding: 18px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 860px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kpi {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kpi-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.kpi-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--brand-dark);
+}
+
+.kpi.danger .kpi-value {
+  color: var(--danger);
+}
+
+.kpi.warn .kpi-value {
+  color: #b06d00;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.two-col .card {
+  overflow: hidden;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.tag.admin {
+  background: #e8eefc;
+  color: #274b9f;
+}
+
+.you-badge {
+  margin-inline-start: 8px;
+  font-size: 0.72rem;
+  background: #eef3f7;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+@media (max-width: 860px) {
+  .two-col,
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+}

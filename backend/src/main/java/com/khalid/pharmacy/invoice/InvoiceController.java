@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/invoices")
@@ -40,6 +41,12 @@ public class InvoiceController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .location(URI.create("/api/invoices/" + created.id()))
                 .body(created);
+    }
+
+    /** أحدث الفواتير. */
+    @GetMapping
+    public List<InvoiceSummary> list() {
+        return invoiceService.list();
     }
 
     @GetMapping("/{id}")

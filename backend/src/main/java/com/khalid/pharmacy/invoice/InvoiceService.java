@@ -51,6 +51,12 @@ public class InvoiceService {
         return move(request, true, "إضافة", me);
     }
 
+    /** أحدث الفواتير، من غير سطورها. */
+    @Transactional(readOnly = true)
+    public List<InvoiceSummary> list() {
+        return invoices.findRecentSummaries();
+    }
+
     @Transactional(readOnly = true)
     public InvoiceResponse findOne(Integer id) {
         Invoice invoice = invoices.findById(id)
