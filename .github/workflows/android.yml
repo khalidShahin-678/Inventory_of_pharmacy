@@ -30,8 +30,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: تجهيز Android SDK
-        uses: android-actions/setup-android@v3
+      # مش بنسطّب Android SDK: صور ubuntu-latest على GitHub بتيجي فيه جاهز،
+      # و Gradle بينزّل أي platform ناقص لوحده.
+      - name: طباعة نسخة الـ SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
 
       - name: بناء الفرونت
         working-directory: frontend
