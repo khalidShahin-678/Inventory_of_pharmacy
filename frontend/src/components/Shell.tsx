@@ -6,9 +6,10 @@ import {
   BoxesIcon,
   ChartIcon,
   ChevronIcon,
+  ClipboardIcon,
+  InboxDownIcon,
   LogoutIcon,
   ReceiptIcon,
-  SwapIcon,
   UsersIcon,
 } from './icons'
 
@@ -63,10 +64,14 @@ export default function Shell({ children }: { children: ReactNode }) {
 
         <nav className="side-nav">
           {link('/items', 'الأصناف', <BoxesIcon />)}
-          {link('/movement', 'حركة مخزن', <SwapIcon />)}
+          {link('/shortages', 'اعمل النواقص', <ClipboardIcon />)}
+          {link('/add-stock', 'إضافة إلى المخزن', <InboxDownIcon />)}
+          {isAdmin && link('/users', 'المستخدمون', <UsersIcon />)}
+        </nav>
+
+        <nav className="side-nav side-nav-bottom">
           {link('/invoices', 'الفواتير', <ReceiptIcon />)}
           {canSeeStats && link('/stats', 'الإحصاءات', <ChartIcon />)}
-          {isAdmin && link('/users', 'المستخدمون', <UsersIcon />)}
         </nav>
 
         <div className="sidebar-foot">

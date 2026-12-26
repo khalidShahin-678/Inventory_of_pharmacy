@@ -3,7 +3,8 @@ import { AuthProvider, useAuth } from './auth/AuthContext'
 import LoginPage from './pages/LoginPage'
 import ItemsPage from './pages/ItemsPage'
 import NewItemPage from './pages/NewItemPage'
-import NewMovementPage from './pages/NewMovementPage'
+import ShortagesPage from './pages/ShortagesPage'
+import AddStockPage from './pages/AddStockPage'
 import EditItemPage from './pages/EditItemPage'
 import UsersPage from './pages/UsersPage'
 import InvoicesPage from './pages/InvoicesPage'
@@ -45,13 +46,22 @@ export default function App() {
           }
         />
         <Route
-          path="/movement"
+          path="/shortages"
           element={
             <Protected>
-              <NewMovementPage />
+              <ShortagesPage />
             </Protected>
           }
         />
+        <Route
+          path="/add-stock"
+          element={
+            <Protected>
+              <AddStockPage />
+            </Protected>
+          }
+        />
+        <Route path="/movement" element={<Navigate to="/shortages" replace />} />
         <Route
           path="/items/:id/edit"
           element={

@@ -54,8 +54,8 @@ export default function ItemsPage() {
           <p className="muted">{items.length} صنف في المخزن</p>
         </div>
         <div className="head-actions">
-          <button className="btn ghost" onClick={() => navigate('/movement')}>
-            حركة مخزن
+          <button className="btn ghost" onClick={() => navigate('/shortages')}>
+            اعمل النواقص
           </button>
           <button className="btn primary" onClick={() => navigate('/items/new')}>
             + صنف جديد

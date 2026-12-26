@@ -38,9 +38,14 @@ export default function InvoicesPage() {
           <h2>الفواتير</h2>
           <p className="muted">كل حركة مخزن اتسجلت، الأحدث الأول</p>
         </div>
-        <button className="btn primary" onClick={() => navigate('/movement')}>
-          + حركة جديدة
-        </button>
+        <div className="head-actions">
+          <button className="btn ghost" onClick={() => navigate('/add-stock')}>
+            إضافة إلى المخزن
+          </button>
+          <button className="btn primary" onClick={() => navigate('/shortages')}>
+            + اعمل النواقص
+          </button>
+        </div>
       </div>
 
       {flash && <p className="success">{flash}</p>}
@@ -51,8 +56,8 @@ export default function InvoicesPage() {
       ) : invoices.length === 0 ? (
         <div className="card empty">
           <p>مفيش حركات متسجلة لسه.</p>
-          <button className="btn primary" onClick={() => navigate('/movement')}>
-            سجّل أول حركة
+          <button className="btn primary" onClick={() => navigate('/shortages')}>
+            اعمل أول نواقص
           </button>
         </div>
       ) : (

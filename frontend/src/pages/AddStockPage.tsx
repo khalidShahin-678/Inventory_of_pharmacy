@@ -7,16 +7,13 @@ import Shell from '../components/Shell'
 import ItemPickerModal from '../components/ItemPickerModal'
 import { PlusIcon, TrashIcon } from '../components/icons'
 
-type Mode = 'withdraw' | 'add'
-
 interface Line {
   item: Item
   quantity: number
 }
 
-export default function NewMovementPage() {
+export default function AddStockPage() {
   const navigate = useNavigate()
-  const [mode, setMode] = useState<Mode>('withdraw')
   const [type, setType] = useState('')
   const [items, setItems] = useState<Item[]>([])
   const [lines, setLines] = useState<Line[]>([])
@@ -40,7 +37,6 @@ export default function NewMovementPage() {
     }
   }, [])
 
-  const isWithdraw = mode === 'withdraw'
   const total = useMemo(() => lines.reduce((sum, line) => sum + line.quantity, 0), [lines])
 
   function addItem(item: Item, quantity: number) {
@@ -85,18 +81,13 @@ export default function NewMovementPage() {
 
     setBusy(true)
     try {
-      const result = await api.createInvoice(mode, {
+      const result = await api.createInvoice('add', {
         type: type.trim() === '' ? null : type.trim(),
         records: lines.map((line) => ({ itemId: line.item.id, quantity: line.quantity })),
       })
       navigate('/invoices', {
         replace: true,
-        state: {
-          flash:
-            mode === 'withdraw'
-              ? `تم تسجيل السحب في الفاتورة رقم ${result.id}`
-              : `تم تسجيل الإضافة في الفاتورة رقم ${result.id}`,
-        },
+        state: { flash: `تم تسجيل الإضافة في الفاتورة رقم ${result.id}` },
       })
     } catch (e) {
       if (e instanceof ApiError) {
@@ -118,8 +109,8 @@ export default function NewMovementPage() {
     <Shell>
       <div className="page-head">
         <div>
-          <h2>حركة مخزن</h2>
-          <p className="muted">سحب أو إضافة أكتر من صنف في فاتورة واحدة</p>
+          <h2>إضافة إلى المخزن</h2>
+          <p className="muted">سجّل استلام أصناف، أكتر من صنف في فاتورة واحدة</p>
         </div>
         <button className="btn ghost" onClick={() => navigate('/invoices')}>
           رجوع
@@ -127,29 +118,12 @@ export default function NewMovementPage() {
       </div>
 
       <form className="card form-card" onSubmit={onSubmit}>
-        <div className="segmented">
-          <button
-            type="button"
-            className={isWithdraw ? 'seg active' : 'seg'}
-            onClick={() => setMode('withdraw')}
-          >
-            سحب من المخزن
-          </button>
-          <button
-            type="button"
-            className={!isWithdraw ? 'seg active' : 'seg'}
-            onClick={() => setMode('add')}
-          >
-            إضافة للمخزن
-          </button>
-        </div>
-
         <label className="field">
           <span>نوع الفاتورة (اختياري)</span>
           <input
             value={type}
             onChange={(event) => setType(event.target.value)}
-            placeholder={isWithdraw ? 'بيع' : 'شراء'}
+            placeholder="شراء"
           />
         </label>
 
@@ -174,7 +148,7 @@ export default function NewMovementPage() {
           <div className="basket">
             {lines.map((line, index) => {
               const problem = problems[index]
-              const after = line.item.quantity + (isWithdraw ? -line.quantity : line.quantity)
+              const after = line.item.quantity + line.quantity
               return (
                 <div key={line.item.id} className={problem ? 'basket-row has-error' : 'basket-row'}>
                   <div className="basket-item">
@@ -197,7 +171,7 @@ export default function NewMovementPage() {
                     {problem ? (
                       <span className="line-error">{problem.message}</span>
                     ) : (
-                      <span className={after < 0 ? 'muted zero-text' : 'muted'}>
+                      <span className="muted">
                         المتاح {line.item.quantity}، وبعد الحركة {after}
                       </span>
                     )}
@@ -217,11 +191,15 @@ export default function NewMovementPage() {
           </div>
         )}
 
-        {error && <p className="alert" role="alert">{error}</p>}
+        {error && (
+          <p className="alert" role="alert">
+            {error}
+          </p>
+        )}
 
         <div className="form-actions">
-          <button className={isWithdraw ? 'btn danger' : 'btn primary'} type="submit" disabled={busy}>
-            {busy ? 'بيتم التسجيل...' : isWithdraw ? 'سجّل السحب' : 'سجّل الإضافة'}
+          <button className="btn primary" type="submit" disabled={busy}>
+            {busy ? 'بيتم التسجيل...' : 'سجّل الإضافة'}
           </button>
           <span className="muted total-hint">
             {lines.length} صنف، إجمالي الكمية {total}

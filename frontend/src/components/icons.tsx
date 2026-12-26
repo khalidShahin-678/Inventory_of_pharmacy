@@ -108,3 +108,31 @@ export function TrashIcon({ size = 16 }: IconProps) {
     </svg>
   )
 }
+
+export function MinusIcon({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...base} aria-hidden="true">
+      <path d="M5 12h14" />
+    </svg>
+  )
+}
+
+export function ClipboardIcon({ size = 20 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...base} aria-hidden="true">
+      <path d="M9 4.5h6v2.8H9z" />
+      <path d="M15 5.9h2.5A1.6 1.6 0 0 1 19 7.5v11.9a1.6 1.6 0 0 1-1.6 1.6H6.6A1.6 1.6 0 0 1 5 19.4V7.5a1.6 1.6 0 0 1 1.6-1.6H9" />
+      <path d="M8.6 12.2h6.8M8.6 16h4.2" />
+    </svg>
+  )
+}
+
+export function InboxDownIcon({ size = 20 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...base} aria-hidden="true">
+      <path d="M12 3.5v9.2" />
+      <path d="m8.4 9.4 3.6 3.6 3.6-3.6" />
+      <path d="M4 13.4v4.1A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5v-4.1" />
+    </svg>
+  )
+}
