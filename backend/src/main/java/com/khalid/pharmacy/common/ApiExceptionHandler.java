@@ -36,6 +36,18 @@ public class ApiExceptionHandler {
     }
 
     /**
+     * سطر أو أكتر في الفاتورة فيه مشكلة. الرد فيه موقع كل سطر بايظ واسم الصنف،
+     * عشان الفرونت يعرف يعلّم أنهي سطر بالظبط.
+     */
+    @ExceptionHandler(MovementRejectedException.class)
+    public ResponseEntity<Map<String, Object>> onMovementRejected(MovementRejectedException ex) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("error", ex.getMessage());
+        body.put("records", ex.getProblems());
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(body);
+    }
+
+    /**
      * شبكة أمان: لو حصل تكرار على مستوى الداتابيز من غير ما الـ service تلاحظه،
      * بيرجع 409 بدل 500.
      */

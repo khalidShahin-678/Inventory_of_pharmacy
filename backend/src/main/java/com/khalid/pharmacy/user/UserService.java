@@ -39,7 +39,7 @@ public class UserService {
 
         // الباسورد بيتشفر هنا، ومفيش أي مسار بيخزن النص الخام
         String hash = passwordEncoder.encode(request.getPassword());
-        return UserResponse.from(users.save(new User(name, hash)));
+        return UserResponse.from(users.save(new User(name, hash, request.getRole())));
     }
 
     @Transactional

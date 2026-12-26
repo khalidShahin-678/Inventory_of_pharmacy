@@ -66,6 +66,22 @@ class UserServiceTest {
         UserResponse response = UserResponse.from(user);
 
         assertEquals("khalid", response.name());
-        assertEquals(3, UserResponse.class.getRecordComponents().length);
+        assertEquals(4, UserResponse.class.getRecordComponents().length);
+    }
+
+    @Test
+    void theRoleDefaultsToNormalUserAndCanBeSet() {
+        User plain = new User("khalid", "$2a$10$abcdefghijklmnopqrstuv");
+        assertEquals(Role.NORMAL_USER, plain.getRole(), "من غير role المفروض يبقى NORMAL_USER");
+
+        when(users.existsByName("admin")).thenReturn(false);
+        when(users.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
+
+        UserRequest request = new UserRequest();
+        request.setName("admin");
+        request.setPassword("super-secret-1");
+        request.setRole(Role.ADMIN);
+
+        assertEquals(Role.ADMIN, service.create(request).role());
     }
 }

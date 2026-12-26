@@ -14,6 +14,9 @@ public class UserRequest {
     @Size(min = 8, max = 72, message = "الباسورد لازم يكون بين 8 و 72 حرف")
     private String password;
 
+    /** اختياري. لو مش مبعوت، المستخدم بيتعمل بـ NORMAL_USER. */
+    private Role role;
+
     public String getName() {
         return name;
     }
@@ -28,5 +31,13 @@ public class UserRequest {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
     }
 }

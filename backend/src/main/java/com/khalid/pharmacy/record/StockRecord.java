@@ -18,6 +18,9 @@ import java.time.Instant;
  * سطر حركة: صنف + كمية داخل فاتورة.
  * الكلاس اسمه StockRecord مش Record، لأن java.lang.Record موجود من Java 16 وهيتعارض معاه.
  * الجدول اسمه records زي ما هو.
+ *
+ * الكمية قبل وبعد الحركة متسجلين على السطر نفسه، عشان مراجعة المخزن تبقى ممكنة
+ * من غير إعادة حساب الرصيد من أول الشهر.
  */
 @Entity
 @Table(name = "records")
@@ -42,17 +45,22 @@ public class StockRecord {
     @Column(name = "qty_before", nullable = false)
     private Integer qtyBefore;
 
+    /** كمية الصنف بعد الحركة. */
+    @Column(name = "qty_after", nullable = false)
+    private Integer qtyAfter;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
     protected StockRecord() {
     }
 
-    public StockRecord(Item item, Invoice invoice, Integer quantity, Integer qtyBefore) {
+    public StockRecord(Item item, Invoice invoice, Integer quantity, Integer qtyBefore, Integer qtyAfter) {
         this.item = item;
         this.invoice = invoice;
         this.quantity = quantity;
         this.qtyBefore = qtyBefore;
+        this.qtyAfter = qtyAfter;
     }
 
     public Integer getId() {
@@ -89,6 +97,14 @@ public class StockRecord {
 
     public void setQtyBefore(Integer qtyBefore) {
         this.qtyBefore = qtyBefore;
+    }
+
+    public Integer getQtyAfter() {
+        return qtyAfter;
+    }
+
+    public void setQtyAfter(Integer qtyAfter) {
+        this.qtyAfter = qtyAfter;
     }
 
     public Instant getCreatedAt() {
