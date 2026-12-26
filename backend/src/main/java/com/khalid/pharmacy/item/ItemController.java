@@ -3,6 +3,7 @@ package com.khalid.pharmacy.item;
 import com.khalid.pharmacy.security.AuthUser;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -44,6 +45,8 @@ public class ItemController {
         return itemService.create(request, me);
     }
 
+    /** تعديل بيانات صنف موجود: للأدمن والصيدلي بس. */
+    @PreAuthorize("hasAnyRole('ADMIN', 'PHARMACIST')")
     @PutMapping("/{id}")
     public ItemResponse update(@PathVariable Integer id, @Valid @RequestBody ItemUpdateRequest request) {
         return itemService.update(id, request);

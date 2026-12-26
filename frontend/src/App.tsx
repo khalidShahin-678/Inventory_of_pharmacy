@@ -3,6 +3,8 @@ import { AuthProvider, useAuth } from './auth/AuthContext'
 import LoginPage from './pages/LoginPage'
 import ItemsPage from './pages/ItemsPage'
 import NewItemPage from './pages/NewItemPage'
+import NewMovementPage from './pages/NewMovementPage'
+import EditItemPage from './pages/EditItemPage'
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
@@ -28,6 +30,22 @@ export default function App() {
           element={
             <Protected>
               <NewItemPage />
+            </Protected>
+          }
+        />
+        <Route
+          path="/movement"
+          element={
+            <Protected>
+              <NewMovementPage />
+            </Protected>
+          }
+        />
+        <Route
+          path="/items/:id/edit"
+          element={
+            <Protected>
+              <EditItemPage />
             </Protected>
           }
         />

@@ -56,15 +56,50 @@ export const session = {
   },
 }
 
+export interface RecordProblem {
+  position: number
+  itemId: number | null
+  itemName: string | null
+  requested: number
+  available: number
+  message: string
+}
+
+export interface RecordResult {
+  id: number
+  itemId: number
+  arabicName: string
+  englishName: string
+  quantity: number
+  qtyBefore: number
+  qtyAfter: number
+}
+
+export interface InvoiceResult {
+  id: number
+  type: string
+  userId: number
+  userName: string
+  createdAt: string
+  records: RecordResult[]
+}
+
 /** خطأ جاي من الـ API، ومعاه رسالة عربية جاهزة للعرض. */
 export class ApiError extends Error {
   status: number
   fieldErrors: Record<string, string>
+  recordProblems: RecordProblem[]
 
-  constructor(status: number, message: string, fieldErrors: Record<string, string> = {}) {
+  constructor(
+    status: number,
+    message: string,
+    fieldErrors: Record<string, string> = {},
+    recordProblems: RecordProblem[] = [],
+  ) {
     super(message)
     this.status = status
     this.fieldErrors = fieldErrors
+    this.recordProblems = recordProblems
   }
 }
 
@@ -102,14 +137,16 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   if (!response.ok) {
     let message = 'حصل خطأ، جرّب تاني'
     let fieldErrors: Record<string, string> = {}
+    let recordProblems: RecordProblem[] = []
     try {
       const payload = await response.json()
       if (typeof payload?.error === 'string') message = payload.error
       if (payload?.errors) fieldErrors = payload.errors as Record<string, string>
+      if (Array.isArray(payload?.records)) recordProblems = payload.records as RecordProblem[]
     } catch {
       // رد مش JSON، بنسيب الرسالة الافتراضية
     }
-    throw new ApiError(response.status, message, fieldErrors)
+    throw new ApiError(response.status, message, fieldErrors, recordProblems)
   }
 
   if (response.status === 204) return undefined as T
@@ -127,8 +164,23 @@ export const api = {
   items() {
     return request<Item[]>('/items')
   },
+  item(id: number) {
+    return request<Item>(`/items/${id}`)
+  },
+  updateItem(
+    id: number,
+    input: { arabicName: string; englishName: string; barcode: string | null; categoryId: number },
+  ) {
+    return request<Item>(`/items/${id}`, { method: 'PUT', body: input })
+  },
   categories() {
     return request<Category[]>('/categories')
+  },
+  createInvoice(
+    mode: 'withdraw' | 'add',
+    input: { type: string | null; records: { itemId: number; quantity: number }[] },
+  ) {
+    return request<InvoiceResult>(`/invoices/${mode}`, { method: 'POST', body: input })
   },
   createItem(input: {
     arabicName: string

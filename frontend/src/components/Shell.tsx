@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 
 const ROLE_LABEL: Record<string, string> = {
@@ -19,6 +19,18 @@ export default function Shell({ children }: { children: ReactNode }) {
           <div className="brand-mark">Rx</div>
           <span>مخزن الصيدلية</span>
         </button>
+
+        <nav className="nav">
+          <NavLink to="/items" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+            الأصناف
+          </NavLink>
+          <NavLink
+            to="/movement"
+            className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
+          >
+            حركة مخزن
+          </NavLink>
+        </nav>
 
         <div className="topbar-user">
           <div className="user-chip">

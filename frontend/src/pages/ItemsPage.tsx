@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import type { Item } from '../api/client'
 import Shell from '../components/Shell'
+import { useAuth } from '../auth/AuthContext'
 
 export default function ItemsPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const flash = (location.state as { flash?: string } | null)?.flash ?? null
+  const { user } = useAuth()
+  const canEdit = user?.role === 'ADMIN' || user?.role === 'PHARMACIST' 
   const [items, setItems] = useState<Item[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -48,10 +53,17 @@ export default function ItemsPage() {
           <h2>الأصناف</h2>
           <p className="muted">{items.length} صنف في المخزن</p>
         </div>
-        <button className="btn primary" onClick={() => navigate('/items/new')}>
-          + صنف جديد
-        </button>
+        <div className="head-actions">
+          <button className="btn ghost" onClick={() => navigate('/movement')}>
+            حركة مخزن
+          </button>
+          <button className="btn primary" onClick={() => navigate('/items/new')}>
+            + صنف جديد
+          </button>
+        </div>
       </div>
+
+      {flash && <p className="success">{flash}</p>}
 
       <div className="toolbar">
         <input
@@ -85,6 +97,7 @@ export default function ItemsPage() {
                 <th>التصنيف</th>
                 <th className="num">الكمية</th>
                 <th>أضافه</th>
+                {canEdit && <th />}
               </tr>
             </thead>
             <tbody>
@@ -94,7 +107,7 @@ export default function ItemsPage() {
                     <div className="item-name">{item.arabicName}</div>
                     <div className="item-sub">{item.englishName}</div>
                   </td>
-                  <td className="mono">{item.barcode ?? '—'}</td>
+                  <td className="mono">{item.barcode ?? '-'}</td>
                   <td>
                     <span className="tag">{item.categoryName}</span>
                   </td>
@@ -104,6 +117,13 @@ export default function ItemsPage() {
                     </span>
                   </td>
                   <td className="muted">{item.createdByName ?? 'غير معروف'}</td>
+                  {canEdit && (
+                    <td className="row-action">
+                      <button className="btn ghost small" onClick={() => navigate(`/items/${item.id}/edit`)}>
+                        تعديل
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
