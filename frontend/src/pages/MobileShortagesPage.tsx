@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
-import type { Category, InvoiceStatus, Item } from '../api/client'
+import type { Category, InvoiceStatus, InvoiceSummary, Item } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import { formatDateTime } from '../lib/format'
 import {
   ArrowDownIcon,
+  BellIcon,
   ClipboardIcon,
   LogoutIcon,
   MinusIcon,
@@ -12,7 +14,7 @@ import {
   SearchIcon,
 } from '../components/icons'
 
-type Step = 'start' | 'pick' | 'sent'
+type Step = 'start' | 'pick' | 'sent' | 'pending'
 
 const byEnglishName = (a: Item, b: Item) =>
   a.englishName.localeCompare(b.englishName, 'en', { sensitivity: 'base' })
@@ -38,6 +40,13 @@ export default function MobileShortagesPage() {
   const [busy, setBusy] = useState(false)
   const [requestId, setRequestId] = useState<number | null>(null)
   const [status, setStatus] = useState<InvoiceStatus | null>(null)
+
+  const [pendingRows, setPendingRows] = useState<InvoiceSummary[]>([])
+  const [pendingBusy, setPendingBusy] = useState<number | null>(null)
+  const [pendingMsg, setPendingMsg] = useState<string | null>(null)
+  const [pendingError, setPendingError] = useState<string | null>(null)
+
+  const canConfirm = user?.role === 'ADMIN' || user?.role === 'PHARMACIST'
 
   useEffect(() => {
     let alive = true
@@ -78,6 +87,45 @@ export default function MobileShortagesPage() {
     .map(([id, quantity]) => ({ id: Number(id), quantity }))
     .filter((line) => line.quantity > 0)
   const totalQuantity = basketLines.reduce((sum, line) => sum + line.quantity, 0)
+
+  const loadPending = useCallback(async () => {
+    if (!canConfirm) return
+    try {
+      const rows = await api.pendingInvoices()
+      setPendingRows(rows)
+    } catch {
+      // السيرفر مش متاح لحظة، بنحاول تاني لوحدنا
+    }
+  }, [canConfirm])
+
+  useEffect(() => {
+    if (!canConfirm) return undefined
+    void loadPending()
+    const timer = window.setInterval(() => {
+      void loadPending()
+    }, 8000)
+    return () => window.clearInterval(timer)
+  }, [canConfirm, loadPending])
+
+  async function decide(id: number, action: 'confirm' | 'reject') {
+    setPendingBusy(id)
+    setPendingMsg(null)
+    setPendingError(null)
+    try {
+      if (action === 'confirm') {
+        await api.confirmInvoice(id)
+        setPendingMsg(`الفاتورة رقم ${id} اتأكدت، والكميات اتخصمت من المخزن.`)
+      } else {
+        await api.rejectInvoice(id)
+        setPendingMsg(`الفاتورة رقم ${id} اترفضت، ومفيش أي تغيير في المخزن.`)
+      }
+      await loadPending()
+    } catch (e) {
+      setPendingError(e instanceof ApiError ? e.message : 'حصل خطأ، جرّب تاني')
+    } finally {
+      setPendingBusy(null)
+    }
+  }
 
   useEffect(() => {
     if (step !== 'sent' || requestId === null) return undefined
@@ -176,6 +224,17 @@ export default function MobileShortagesPage() {
           <h1>اعمل النواقص</h1>
           <span className="muted">{user?.name}</span>
         </div>
+        {canConfirm && (
+          <button
+            className="icon-btn m-bell"
+            onClick={() => setStep('pending')}
+            aria-label="فواتير معلقة"
+            title="فواتير معلقة"
+          >
+            <BellIcon />
+            {pendingRows.length > 0 && <span className="m-bell-badge">{pendingRows.length}</span>}
+          </button>
+        )}
         <button
           className="icon-btn"
           onClick={() => {
@@ -202,6 +261,19 @@ export default function MobileShortagesPage() {
           <button className="btn primary block m-big" onClick={() => setStep('pick')}>
             ابدأ
           </button>
+
+          {canConfirm && (
+            <button className="m-entry" onClick={() => setStep('pending')}>
+              <span className="m-entry-icon">
+                <BellIcon />
+              </span>
+              <span className="m-entry-text">
+                <strong>فواتير معلقة</strong>
+                <span className="muted">طلبات السحب اللي مستنية تأكيد</span>
+              </span>
+              {pendingRows.length > 0 && <span className="side-badge">{pendingRows.length}</span>}
+            </button>
+          )}
         </div>
       )}
 
@@ -250,15 +322,6 @@ export default function MobileShortagesPage() {
                 if (addedQuantity > 0) classes.push('done')
                 return (
                   <div key={item.id} id={`m-item-${item.id}`} className={classes.join(' ')}>
-                    <button
-                      className="m-next"
-                      onClick={() => confirmAndNext(item)}
-                      aria-label={`خلّص ${item.arabicName} وروح للي بعده`}
-                      title="أضف للفاتورة وروح للي بعده"
-                    >
-                      <ArrowDownIcon />
-                    </button>
-
                     <div className="m-row-main">
                       <div className="item-name">{item.arabicName}</div>
                       <div className="item-sub">
@@ -296,6 +359,15 @@ export default function MobileShortagesPage() {
                         <PlusIcon size={16} />
                       </button>
                     </div>
+
+                    <button
+                      className="m-next"
+                      onClick={() => confirmAndNext(item)}
+                      aria-label={`خلّص ${item.arabicName} وروح للي بعده`}
+                      title="أضف للفاتورة وروح للي بعده"
+                    >
+                      <ArrowDownIcon />
+                    </button>
                   </div>
                 )
               })
@@ -316,6 +388,59 @@ export default function MobileShortagesPage() {
             >
               {busy ? 'بيتبعت...' : 'إنهاء'}
             </button>
+          </div>
+        </>
+      )}
+
+      {step === 'pending' && (
+        <>
+          <div className="m-tools m-tools-row">
+            <button className="btn ghost small" onClick={() => setStep('start')}>
+              رجوع
+            </button>
+            <span className="muted">{pendingRows.length} طلب مستني</span>
+          </div>
+
+          <div className="m-list">
+            {pendingMsg && <p className="success">{pendingMsg}</p>}
+            {pendingError && <p className="alert">{pendingError}</p>}
+
+            {pendingRows.length === 0 ? (
+              <p className="empty-note">
+                مفيش فواتير معلقة دلوقتي.
+                <br />
+                أي طلب يتعمل من الموبايل هيظهر هنا لحد ما يتأكد.
+              </p>
+            ) : (
+              pendingRows.map((row) => (
+                <div key={row.id} className="m-pending">
+                  <div className="m-pending-head">
+                    <span className="mono">#{row.id}</span>
+                    <span className="tag">{row.type}</span>
+                    <span className="muted">{row.userName}</span>
+                  </div>
+                  <div className="m-pending-meta">
+                    {row.lineCount} صنف · {row.totalQuantity} وحدة · {formatDateTime(row.createdAt)}
+                  </div>
+                  <div className="m-pending-actions">
+                    <button
+                      className="btn primary"
+                      onClick={() => decide(row.id, 'confirm')}
+                      disabled={pendingBusy === row.id}
+                    >
+                      تأكيد
+                    </button>
+                    <button
+                      className="btn ghost"
+                      onClick={() => decide(row.id, 'reject')}
+                      disabled={pendingBusy === row.id}
+                    >
+                      رفض
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </>
       )}

@@ -1344,7 +1344,7 @@ p {
 
 .m-row {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto 42px;
   align-items: center;
   gap: 10px;
   background: var(--surface);
@@ -1483,6 +1483,109 @@ p {
 .m-status-icon.bad {
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+.m-tools-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.m-bell {
+  position: relative;
+}
+
+.m-bell-badge {
+  position: absolute;
+  top: -4px;
+  inset-inline-start: -4px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  border-radius: 999px;
+  min-width: 17px;
+  height: 17px;
+  display: grid;
+  place-items: center;
+  padding: 0 4px;
+}
+
+.m-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 320px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.m-entry-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--primary-soft);
+  color: var(--primary);
+  flex: none;
+}
+
+.m-entry-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.m-entry-text strong {
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.m-entry-text .muted {
+  font-size: 0.76rem;
+}
+
+.m-pending {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.m-pending-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.m-pending-meta {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.m-pending-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.m-pending-actions .btn {
+  flex: 1;
+  height: 42px;
 }
 
 /* ---------- pending requests ---------- */
