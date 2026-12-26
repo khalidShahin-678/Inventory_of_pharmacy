@@ -4,7 +4,9 @@ import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import type { Category, Item, RecordProblem } from '../api/client'
 import Shell from '../components/Shell'
+import ScanNotice from '../components/ScanNotice'
 import { MinusIcon, PlusIcon, SearchIcon, TrashIcon } from '../components/icons'
+import { useBarcodeScan } from '../lib/useBarcodeScan'
 
 const byEnglishName = (a: Item, b: Item) =>
   a.englishName.localeCompare(b.englishName, 'en', { sensitivity: 'base' })
@@ -22,6 +24,8 @@ export default function ShortagesPage() {
   const [error, setError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [flashId, setFlashId] = useState<number | null>(null)
+  const [scanNotice, setScanNotice] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -59,6 +63,39 @@ export default function ShortagesPage() {
     [items, chosen],
   )
   const total = selected.reduce((sum, item) => sum + (chosen[item.id] ?? 0), 0)
+
+  function flash(id: number) {
+    setFlashId(id)
+    window.setTimeout(() => setFlashId((current) => (current === id ? null : current)), 1200)
+  }
+
+  async function handleScan(raw: string) {
+    const code = raw.trim()
+    let found = items.find((item) => (item.barcode ?? '').trim() === code)
+
+    if (!found) {
+      try {
+        const fresh = await api.items()
+        setItems(fresh)
+        found = fresh.find((item) => (item.barcode ?? '').trim() === code)
+      } catch {
+        // مش قادر أتأكد من السيرفر، هنقول مش موجود
+      }
+    }
+
+    if (!found) {
+      setScanNotice(code)
+      return
+    }
+
+    setCategoryId('all')
+    setSearch(code)
+    flash(found.id)
+  }
+
+  useBarcodeScan((code) => {
+    void handleScan(code)
+  })
 
   function setQuantity(item: Item, raw: string | number, from?: HTMLElement | null) {
     const parsed = typeof raw === 'number' ? raw : Number(raw)
@@ -140,7 +177,9 @@ export default function ShortagesPage() {
       <div className="page-head">
         <div>
           <h2>اعمل النواقص</h2>
-          <p className="muted">اختار الأصناف والكميات، والجاهز للسحب هيظهر في النص التاني</p>
+          <p className="muted">
+            اختار الأصناف والكميات، أو اضرب الباركود بالسكانر، والجاهز للسحب هيظهر في النص التاني
+          </p>
         </div>
         <button className="btn ghost" onClick={() => navigate('/invoices')}>
           رجوع
@@ -190,7 +229,10 @@ export default function ShortagesPage() {
                 const quantity = chosen[item.id] ?? 0
                 const warning = warnings[item.id]
                 return (
-                  <div key={item.id} className="pick-item">
+                  <div
+                    key={item.id}
+                    className={flashId === item.id ? 'pick-item flash' : 'pick-item'}
+                  >
                     <div className="pick-info">
                       <div className="item-name">{item.arabicName}</div>
                       <div className="item-sub">
@@ -309,6 +351,8 @@ export default function ShortagesPage() {
           </div>
         </section>
       </div>
+
+      <ScanNotice code={scanNotice} onClose={() => setScanNotice(null)} />
     </Shell>
   )
 }

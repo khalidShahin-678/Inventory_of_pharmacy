@@ -5,7 +5,9 @@ import { api, ApiError } from '../api/client'
 import type { Item, RecordProblem } from '../api/client'
 import Shell from '../components/Shell'
 import ItemPickerModal from '../components/ItemPickerModal'
+import ScanNotice from '../components/ScanNotice'
 import { PlusIcon, TrashIcon } from '../components/icons'
+import { useBarcodeScan } from '../lib/useBarcodeScan'
 
 interface Line {
   item: Item
@@ -21,6 +23,8 @@ export default function AddStockPage() {
   const [problems, setProblems] = useState<Record<number, RecordProblem>>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [flashId, setFlashId] = useState<number | null>(null)
+  const [scanNotice, setScanNotice] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -50,6 +54,40 @@ export default function AddStockPage() {
     })
     setPickerOpen(false)
   }
+
+  function flash(id: number) {
+    setFlashId(id)
+    window.setTimeout(() => setFlashId((current) => (current === id ? null : current)), 1200)
+  }
+
+  async function handleScan(raw: string) {
+    const code = raw.trim()
+    let found = items.find((item) => (item.barcode ?? '').trim() === code)
+
+    if (!found) {
+      try {
+        const fresh = await api.items()
+        setItems(fresh)
+        found = fresh.find((item) => (item.barcode ?? '').trim() === code)
+      } catch {
+        // مش قادر أتأكد من السيرفر، هنقول مش موجود
+      }
+    }
+
+    if (!found) {
+      setScanNotice(code)
+      return
+    }
+
+    const item = found
+    const existed = lines.some((line) => line.item.id === item.id)
+    addItem(item, 1)
+    if (existed) flash(item.id)
+  }
+
+  useBarcodeScan((code) => {
+    void handleScan(code)
+  })
 
   function setQuantity(index: number, value: string) {
     const quantity = Number(value)
@@ -110,7 +148,9 @@ export default function AddStockPage() {
       <div className="page-head">
         <div>
           <h2>إضافة إلى المخزن</h2>
-          <p className="muted">سجّل استلام أصناف، أكتر من صنف في فاتورة واحدة</p>
+          <p className="muted">
+            سجّل استلام أصناف، أو اضرب الباركود بالسكانر وبيتضاف بكمية ١
+          </p>
         </div>
         <button className="btn ghost" onClick={() => navigate('/invoices')}>
           رجوع
@@ -150,7 +190,16 @@ export default function AddStockPage() {
               const problem = problems[index]
               const after = line.item.quantity + line.quantity
               return (
-                <div key={line.item.id} className={problem ? 'basket-row has-error' : 'basket-row'}>
+                <div
+                  key={line.item.id}
+                  className={[
+                    'basket-row',
+                    problem ? 'has-error' : '',
+                    flashId === line.item.id ? 'flash' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
                   <div className="basket-item">
                     <div className="item-name">{line.item.arabicName}</div>
                     <div className="item-sub">
@@ -213,6 +262,8 @@ export default function AddStockPage() {
         onClose={() => setPickerOpen(false)}
         onAdd={addItem}
       />
+
+      <ScanNotice code={scanNotice} onClose={() => setScanNotice(null)} />
     </Shell>
   )
 }

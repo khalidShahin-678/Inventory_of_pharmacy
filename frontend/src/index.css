@@ -1167,6 +1167,52 @@ p {
   line-height: 1.9;
 }
 
+/* ---------- barcode scan ---------- */
+.basket-row,
+.pick-item {
+  position: relative;
+}
+
+@keyframes flash-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.basket-row.flash::after,
+.pick-item.flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(37 99 235 / 20%);
+  box-shadow: inset 0 0 0 2px rgb(37 99 235 / 45%);
+  pointer-events: none;
+  animation: flash-fade 1.15s ease-out forwards;
+}
+
+.modal.modal-sm {
+  width: min(440px, 100%);
+}
+
+.scan-body {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.9rem;
+  line-height: 1.8;
+}
+
+.modal-foot {
+  padding: 0 20px 18px;
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* ---------- responsive ---------- */
 @media (max-width: 1000px) {
   .two-col,
