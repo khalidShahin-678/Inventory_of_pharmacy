@@ -4,6 +4,7 @@ import { api, ApiError } from '../api/client'
 import type { Category, InvoiceStatus, InvoiceSummary, Item, RecordProblem } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { formatDateTime } from '../lib/format'
+import { checkForUpdate, openUpdate } from '../lib/update'
 import {
   ArrowDownIcon,
   BellIcon,
@@ -46,6 +47,7 @@ export default function MobileShortagesPage() {
   const [pendingMsg, setPendingMsg] = useState<string | null>(null)
   const [pendingError, setPendingError] = useState<string | null>(null)
   const [pendingProblems, setPendingProblems] = useState<RecordProblem[]>([])
+  const [hasUpdate, setHasUpdate] = useState(false)
 
   const canConfirm = user?.role === 'ADMIN' || user?.role === 'PHARMACIST'
 
@@ -104,6 +106,17 @@ export default function MobileShortagesPage() {
       current !== null && visible.some((item) => item.id === current) ? current : visible[0].id,
     )
   }, [visible, hasFilter])
+
+  // بنسأل GitHub مرة كل فتحة: هل فيه نسخة أحدث من الـ APK؟
+  useEffect(() => {
+    let alive = true
+    void checkForUpdate().then((result) => {
+      if (alive) setHasUpdate(result.available)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   const loadPending = useCallback(async () => {
     if (!canConfirm) return
@@ -283,6 +296,16 @@ export default function MobileShortagesPage() {
           <LogoutIcon />
         </button>
       </header>
+
+      {hasUpdate && (
+        <button className="m-update" onClick={() => void openUpdate()}>
+          <span className="m-update-text">
+            <strong>فيه نسخة جديدة من التطبيق</strong>
+            <span>اضغط هنا عشان تنزّلها وتثبّتها</span>
+          </span>
+          <span className="m-update-cta">تحديث</span>
+        </button>
+      )}
 
       {loadError && <p className="alert m-alert">{loadError}</p>}
 

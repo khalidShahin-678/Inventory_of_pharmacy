@@ -39,6 +39,9 @@ jobs:
 
       - name: بناء الفرونت
         working-directory: frontend
+        env:
+          # الكوميت بيتحط جوه التطبيق، عشان يعرف يقارن نفسه بآخر نسخة على GitHub
+          VITE_BUILD_SHA: ${{ github.sha }}
         run: |
           npm ci
           npm run build
