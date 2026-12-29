@@ -1,0 +1,8 @@
+{
+  "appId": "com.khalid.mahfazaty",
+  "appName": "محفظتي",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#f2f5f7"
+  }
+}
